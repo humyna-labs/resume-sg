@@ -46,8 +46,7 @@ test("criterion 3: Download Markdown suggests resume-en.md and the file holds th
   const text = readFileSync((await download.path())!, "utf8");
   expect(text.startsWith("# Chen Hai\n")).toBe(true);
   expect(text).toContain("## Experience");
-  expect(text).toContain("### Senior Backend Engineer — Harbour Pay");
-  expect(text).toContain("Mar 2021 – Present");
+  expect(text).toContain("### Senior Backend Engineer — Harbour Pay · Mar 2021 – Present");
   expect(text).toContain("Tech: Java");
 });
 
