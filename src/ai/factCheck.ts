@@ -1,5 +1,5 @@
 // Fact-check (brief v5.2 section 4): code, no AI. Pure: no network, storage or randomness.
-import type { MaskRow } from "./mask.ts";
+import { find, type MaskRow } from "./mask.ts";
 import { plainLine, plainText } from "./markdown.ts";
 import type { Decision, Finding, FindingKind, SourcedText, TailorOutput } from "./types.ts";
 
@@ -175,7 +175,41 @@ const stripProficiency = (s: string): string => normalise(s.replace(/\s*[(（][^
 export const NAME_CHECK_TEXT = "请核对姓名拼写 / Check the name spelling";
 
 // ---------------------------------------------------------------- checker
-export function factCheck(original: string, out: TailorOutput, opts?: { outputLang?: "en" | "zh"; maskRows?: MaskRow[] }): Finding[] {
+/** Puts every "show as" value back to its "as written" form in all non-source strings: the same name everywhere. */
+function foldShowAs<T>(value: T, rows: MaskRow[]): T {
+  const pairs = rows
+    .map((m) => ({ from: (m.showAs ?? "").trim(), to: m.written.trim() }))
+    .filter((p) => p.from !== "" && p.from !== p.to)
+    .sort((a, b) => b.from.length - a.from.length);
+  if (pairs.length === 0) return value;
+  const fold = (s: string): string => {
+    let cur = s;
+    for (const p of pairs) {
+      const hits = find(cur, p.from);
+      if (hits.length === 0) continue;
+      let res = "";
+      let at = 0;
+      for (const [a, b] of hits) {
+        res += cur.slice(at, a) + p.to;
+        at = b;
+      }
+      cur = res + cur.slice(at);
+    }
+    return cur;
+  };
+  const walk = (v: unknown, key: string): unknown => {
+    if (typeof v === "string") return key === "source" || key === "id" ? v : fold(v);
+    if (Array.isArray(v)) return v.map((x) => walk(x, key));
+    if (typeof v === "object" && v !== null) {
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
+    }
+    return v;
+  };
+  return walk(value, "") as T;
+}
+
+export function factCheck(original: string, outRaw: TailorOutput, opts?: { outputLang?: "en" | "zh"; maskRows?: MaskRow[] }): Finding[] {
+  const out = foldShowAs(outRaw, opts?.maskRows ?? []);
   const findings: Finding[] = [];
   const seen = new Set<string>();
   const add = (level: Finding["level"], kind: FindingKind, where: string, value: string): void => {

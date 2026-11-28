@@ -96,7 +96,7 @@ const LATIN_OR_DIGIT = /[A-Za-z0-9]/;
 const LETTER_OR_DIGIT = "[\\p{L}\\p{N}]";
 
 /** Start and end of every non-overlapping match of one name in a text. */
-function find(text: string, written: string): [number, number][] {
+export function find(text: string, written: string): [number, number][] {
   const hits: [number, number][] = [];
   if (LATIN_OR_DIGIT.test(written)) {
     const re = new RegExp(`(?<!${LETTER_OR_DIGIT})${escapeRe(written)}(?!${LETTER_OR_DIGIT})`, "giu");
