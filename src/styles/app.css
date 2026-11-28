@@ -1179,6 +1179,66 @@ mark {
 .fdialog p {
   margin: 0;
 }
+.ftplw {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+}
+.pvmodal {
+  z-index: 60;
+}
+.pvdialog {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: 92vh;
+  overflow: hidden;
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+.pvhead,
+.pvfoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 18px;
+}
+.pvhead {
+  border-bottom: 1px solid var(--line);
+}
+.pvfoot {
+  border-top: 1px solid var(--line);
+}
+.pvcount {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pvnote {
+  margin: 0;
+  flex: 1 1 200px;
+}
+.pvbody {
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+  background: var(--alt);
+}
+.pvpages {
+  width: max-content;
+  margin: 0 auto;
+}
+@media (max-width: 760px) {
+  .pvmodal {
+    padding: 8px;
+  }
+  .pvbody {
+    padding: 8px;
+  }
+}
 .ftabs {
   display: flex;
   flex-wrap: wrap;
