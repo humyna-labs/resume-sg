@@ -27,6 +27,7 @@ export function Layout({ children }: { children: ReactNode }) {
   }, []);
 
   const links = [
+    ["#/example", t("nav.example")],
     ["#/how-it-works", t("nav.how")],
     ["#/faq", t("nav.faq")],
     ["#/contact", t("nav.contact")],

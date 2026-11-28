@@ -10,6 +10,7 @@ import { HowItWorks } from "./pages/HowItWorks.tsx";
 import { AppPage } from "./pages/AppPage.tsx";
 import { Disclaimer } from "./pages/Disclaimer.tsx";
 import { Templates } from "./pages/Templates.tsx";
+import { ExamplePage } from "./pages/ExamplePage.tsx";
 import { Privacy } from "./pages/Privacy.tsx";
 import "./styles/tokens.css";
 import "./styles/app.css";
@@ -36,6 +37,9 @@ export function App() {
   switch (route) {
     case "app":
       page = <AppPage />;
+      break;
+    case "example":
+      page = <ExamplePage />;
       break;
     case "how":
       page = <HowItWorks />;

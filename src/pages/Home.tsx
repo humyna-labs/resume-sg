@@ -22,12 +22,12 @@ export function Home() {
           <a className="btn btn-lg btn-primary" href="#/app">
             {t("nav.start")}
           </a>
-          <a className="btn btn-lg btn-ghost" href="#/how-it-works">
-            {t("home.how")}
+          <a className="btn btn-lg btn-ghost" href="#/example">
+            {t("home.example")}
           </a>
         </div>
         <div className="visual">
-          <div className="card jd">
+          <a className="card jd" href="#/example">
             <div className="tag">{t("home.jdTag")}</div>
             <div className="t">{t("home.jdTitle")}</div>
             {rich["home.jd"].map((line, i) => (
@@ -35,11 +35,11 @@ export function Home() {
                 <RichText parts={line} />
               </p>
             ))}
-          </div>
+          </a>
           <div className="arrow">
             <span>{t("home.arrow")}</span>
           </div>
-          <div className="card cv">
+          <a className="card cv" href="#/example">
             <div className="tag">{t("home.cvTag")}</div>
             <div className="t">{t("home.cvTitle")}</div>
             {rich["home.cv"].map((line, i) => (
@@ -55,8 +55,13 @@ export function Home() {
             <div className="badge">
               <TickIcon /> {t("home.badge")}
             </div>
-          </div>
+          </a>
         </div>
+        <p className="how-link">
+          <a className="txt" href="#/how-it-works">
+            {t("home.how")}
+          </a>
+        </p>
         <p className="note">{t("home.note")}</p>
       </div>
 
