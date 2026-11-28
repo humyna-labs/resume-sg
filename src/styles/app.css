@@ -1649,3 +1649,132 @@ mark {
     display: none;
   }
 }
+
+/* Name mask (resume-sg#49) */
+.mask {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 16px 18px;
+  background: var(--alt);
+}
+.mask.collapsed {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.mask-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mask-opt {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.mask-why,
+.mask-note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 6px 0 12px;
+}
+.mask-rows {
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.mask-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) 150px 28px;
+  gap: 8px 10px;
+  align-items: start;
+}
+.mask-th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.mask-tok {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  background: var(--accent-weak);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.mask-cnt {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.mask-cnt.warn {
+  color: var(--warn);
+}
+.mask-x {
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 15px;
+  min-height: 32px;
+}
+.mask-add {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.mask-n {
+  margin-left: auto;
+}
+.mask-modal {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  width: min(720px, 94vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mask-mh,
+.mask-mf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+}
+.mask-mh {
+  border-bottom: 1px solid var(--line);
+}
+.mask-mf {
+  border-top: 1px solid var(--line);
+}
+.mask-sent {
+  padding: 18px 22px;
+  overflow: auto;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.mask-lbl {
+  font-family: inherit;
+  font-weight: 700;
+  margin: 8px 0 4px;
+}
+@media (max-width: 760px) {
+  .mask-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mask-head {
+    display: none;
+  }
+}

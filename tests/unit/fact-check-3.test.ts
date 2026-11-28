@@ -91,8 +91,9 @@ describe("criterion 2: zh original, en output: entry fields are not checked agai
     const f = factCheck(zhOriginal, out, en);
     expect(kind(f, "unsourced")).toEqual([]);
     // Changed by resume-sg#52: a cross-language title or degree gets its own amber "translated" line, so a new
-    // title or degree is a new id there; every other finding is as in the baseline.
-    const rest = (x: Finding[]) => x.filter((y) => (y.kind as string) !== "translated").map((y) => y.id).sort();
+    // title or degree is a new id there; resume-sg#49 criterion 16 adds one amber "name" line for a new company or school
+    // (checked in name-mask-factcheck.test.ts); every other finding is as in the baseline.
+    const rest = (x: Finding[]) => x.filter((y) => (y.kind as string) !== "translated" && (y.kind as string) !== "name").map((y) => y.id).sort();
     expect(rest(f)).toEqual(rest(base));
   });
 

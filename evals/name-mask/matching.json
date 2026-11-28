@@ -1,0 +1,14 @@
+{
+  "feature": "name-mask",
+  "description": "Synthetic cases for maskInputs: rows, text, expected masked text and counts. Fictional names only.",
+  "cases": [
+    { "name": "longest first", "rows": [{ "type": "company", "written": "星河" }, { "type": "company", "written": "星河云" }], "texts": ["星河云 与 星河"], "masked": ["[[COMPANY_2]] 与 [[COMPANY_1]]"], "counts": [[1], [1]] },
+    { "name": "latin boundaries", "rows": [{ "type": "company", "written": "Acme" }], "texts": ["Acme, acme, （Acme）, Acmeville, xAcme, Acme2"], "masked": ["[[COMPANY_1]], [[COMPANY_1]], （[[COMPANY_1]]）, Acmeville, xAcme, Acme2"], "counts": [[3]] },
+    { "name": "cjk substring", "rows": [{ "type": "school", "written": "北辰示范大学" }], "texts": ["毕业于北辰示范大学计算机系"], "masked": ["毕业于[[SCHOOL_1]]计算机系"], "counts": [[1]] },
+    { "name": "two inputs, not found", "rows": [{ "type": "person", "written": "陈示例" }, { "type": "other", "written": "示范项目甲" }], "texts": ["陈示例 简历", "职位描述 陈示例 陈示例"], "masked": ["[[PERSON_1]] 简历", "职位描述 [[PERSON_1]] [[PERSON_1]]"], "counts": [[1, 2], [0, 0]] }
+  ],
+  "refuse": [
+    { "name": "token in resume", "rows": [{ "type": "company", "written": "Acme Example Ltd" }], "texts": ["I wrote [[COMPANY_1]] myself", "jd"] }
+  ],
+  "nearMisses": ["[[COMPANY 1]]", "[COMPANY_1]", "COMPANY_1", "[[公司_1]]", "[[COMPANY_9]]"]
+}

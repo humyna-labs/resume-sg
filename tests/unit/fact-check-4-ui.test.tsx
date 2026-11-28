@@ -70,7 +70,8 @@ for (const ui of ["en", "zh"] as const) {
       const out = crossZhOutput();
       const findings = factCheck(ORIGINAL_EN, out, { outputLang: "zh" });
       expect(findings.filter((f) => f.level === "red")).toEqual([]);
-      expect(findings.every((f) => (f.kind as string) === "translated")).toBe(true); // the fixture: nothing but the Translated lines
+      // the fixture: nothing but the Translated lines and (resume-sg#49 criterion 16) the amber "name" lines of the Chinese company and school names
+      expect(findings.every((f) => (f.kind as string) === "translated" || (f.kind as string) === "name")).toBe(true);
       await openCross(ui, out, ORIGINAL_EN, "中文");
       expect(mainText()).toContain(norm(t.greenCross));
       expect(mainText()).not.toContain(norm(t.green));
@@ -89,7 +90,9 @@ for (const ui of ["en", "zh"] as const) {
         expect(within(card(f.id)).getAllByRole("button").length).toBeGreaterThan(0);
       }
       expect(screen.getByTestId("original-lines")).toBeTruthy();
-      expect(screen.queryByTestId("finding-group-notfound")).toBeNull();
+      // resume-sg#49: company and school names written differently are amber "name" lines in the "not found" group, never among the translated cards
+      const nameGroup = screen.queryByTestId("finding-group-notfound");
+      if (nameGroup) for (const f of translated) expect(nameGroup.contains(card(f.id))).toBe(false);
       expect(screen.queryByTestId("finding-group-missing")).toBeNull();
     });
 

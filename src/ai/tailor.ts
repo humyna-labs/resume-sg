@@ -2,6 +2,8 @@
 import { callAnthropic } from "./anthropic.ts";
 import { fenceInputs, retryText } from "./fence.ts";
 import { cleanText } from "./markdown.ts";
+import { hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
+import type { MaskResult, MaskRow } from "./mask.ts";
 import promptRaw from "./prompts/tailor.txt?raw";
 import type { TailorOutput } from "./types.ts";
 import { defaultOrder } from "../resume/order.ts";
@@ -288,6 +290,8 @@ export class TailorCutOffError extends Error {
 }
 
 export interface TailorRun extends TailorInput {
+  /** The user's name table (resume-sg#49). With rows both texts are masked before sending and the output is restored. */
+  rows?: MaskRow[];
   key: string;
   model: string;
   signal?: AbortSignal;
@@ -296,9 +300,19 @@ export interface TailorRun extends TailorInput {
 
 const MAX_TOKENS = 32000;
 
+/** Parses the model's text and, with a mask, puts the names back. Throws an Error listing what is wrong. */
+export function restoreTailor(text: string, masked: MaskResult | null): TailorOutput {
+  const parsed = parseTailorOutput(text);
+  if (!masked) return parsed;
+  const { output, problems } = unmaskOutput(parsed, masked);
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+  return output as TailorOutput;
+}
+
 /** One AI call; on a normal end with invalid output one retry with the problems appended; a cut-off answer is not retried. */
 export async function runTailor(run: TailorRun): Promise<TailorOutput> {
-  const { system, user } = buildTailorRequest(run);
+  const masked = run.rows && run.rows.length > 0 ? maskInputs([run.original, run.jd], run.rows) : null;
+  const { system, user } = buildTailorRequest(masked ? { ...run, original: masked.texts[0] ?? "", jd: masked.texts[1] ?? "" } : run);
   const call = (content: string) =>
     callAnthropic({
       key: run.key,
@@ -309,20 +323,28 @@ export async function runTailor(run: TailorRun): Promise<TailorOutput> {
       ...(run.signal ? { signal: run.signal } : {}),
       ...(run.onText ? { onText: run.onText } : {}),
     });
+  // The final guard: nothing that still holds a token is ever returned.
+  const done = (text: string, tokens: number | null): TailorOutput => {
+    const out = restoreTailor(text, masked);
+    if (masked && hasTokenLike(out)) throw new TailorInvalidError([], tokens);
+    return out;
+  };
   const first = await call(user);
   if (first.stopReason === "max_tokens") throw new TailorCutOffError(first.outputTokens);
   let problems: string;
   try {
-    return parseTailorOutput(first.text);
+    return done(first.text, first.outputTokens);
   } catch (e) {
+    if (e instanceof TailorInvalidError) throw e;
     problems = e instanceof Error ? e.message : "invalid output";
   }
   const retry = `${user}\n\n${retryText(problemPaths(problems))}`;
   const second = await call(retry);
   if (second.stopReason === "max_tokens") throw new TailorCutOffError(second.outputTokens);
   try {
-    return parseTailorOutput(second.text);
+    return done(second.text, second.outputTokens);
   } catch (e) {
+    if (e instanceof TailorInvalidError) throw e;
     throw new TailorInvalidError(problemPaths(e instanceof Error ? e.message : ""), second.outputTokens);
   }
 }

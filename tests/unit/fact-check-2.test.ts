@@ -320,7 +320,8 @@ describe("criterion 7: faithful pairs and mutations", () => {
         expect(f.map((x) => [x.level, x.kind, x.value])).toEqual([["amber", "item", p.notFound]]);
       });
       it("an invented company: red unsourced for en -> zh, no finding for zh -> en (#38 rule 1)", () => {
-        const f = added((o) => (o.resume.experience[0]!.company = "Zenith"));
+        // Changed by resume-sg#49 (criterion 16): in a cross-language run an unlisted company name also gets one amber "name" line.
+        const f = added((o) => (o.resume.experience[0]!.company = "Zenith")).filter((x) => (x.kind as string) !== "name");
         expect(f.map((x) => [x.level, x.kind, x.value])).toEqual(p.company);
       });
     });
