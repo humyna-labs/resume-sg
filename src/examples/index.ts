@@ -363,7 +363,6 @@ function match2(): MatchOutput {
     sea: "参与东南亚站点的上线运营，负责英文活动页的文案和排期。",
   };
   const J = {
-    xb: "跨境电商",
     first: "负责新用户增长和首单转化",
     recall: "策划拉新和召回活动，并做复盘",
     sql: "用数据分析定位转化问题，会用 SQL",
@@ -372,12 +371,11 @@ function match2(): MatchOutput {
   };
   return {
     requirements: [
-      { jdQuote: J.xb, status: "missing", note: "原简历没有写在跨境电商平台工作的经历。" },
       { jdQuote: J.first, status: "evidence", evidenceQuote: E.first, note: "首单转化率从 6.2% 提升到 9.1%，是直接的成果。" },
       { jdQuote: J.recall, status: "evidence", evidenceQuote: E.recall, note: "有召回策略和 30 天召回率的结果。" },
       { jdQuote: J.sql, status: "evidence", evidenceQuote: E.sql, note: "每周用 SQL 做复盘，并给产品提了建议。" },
       { jdQuote: J.ab, status: "evidence", evidenceQuote: E.ab, note: "做过 3 次优惠券面额的 A/B 测试。" },
-      { jdQuote: J.sea, status: "partial", evidenceQuote: E.sea, note: "有东南亚站点的上线运营，但主要是文案和排期。" },
+      { jdQuote: J.sea, status: "partial", evidenceQuote: E.sea, note: "有东南亚站点的上线运营经验，但没有在跨境电商平台工作过。" },
     ],
     strengths: [
       { jdQuote: J.first, status: "evidence", evidenceQuote: E.first, note: "首单转化是这个岗位的核心指标。", howToTell: "先讲改版前的问题，再讲你和设计怎么改，最后讲 6.2% 到 9.1%。" },
@@ -385,15 +383,14 @@ function match2(): MatchOutput {
       { jdQuote: J.sql, status: "evidence", evidenceQuote: E.sql, note: "数据复盘成了固定动作。", howToTell: "举一条你提给产品的改进建议，以及后来的结果。" },
     ],
     gaps: [
-      { jdQuote: J.xb, howToAddress: "如实说明没有在跨境电商平台工作过；把东南亚站点的运营经历讲具体，并说明你会怎样补上跨境的环节。" },
-      { jdQuote: J.sea, howToAddress: "说清你在东南亚站点负责的部分（英文活动页文案和排期），不要夸大成整个站点的增长。" },
+      { jdQuote: J.sea, howToAddress: "如实说明你在东南亚站点负责的部分（英文活动页文案和排期），不要夸大成整个站点的增长；再说明你会怎样补上跨境平台运营的环节。" },
     ],
     interviewQuestions: [
       { question: "介绍一下你把首单转化率从 6.2% 提升到 9.1% 的过程。", starPoints: ["情境：新人首单流程转化偏低。", "行动：和设计一起改版落地页。", "结果：首单转化率提升到 9.1%。"] },
       { question: "你的召回策略是怎么设计的？", starPoints: ["情境：流失用户越来越多。", "行动：搭建短信和推送召回。", "结果：30 天召回率提升 35%。"] },
       { question: "讲讲你做过的 A/B 测试。", starPoints: ["情境：要确定优惠券面额。", "行动：设计 3 次测试。", "结果：看对下单的影响。"] },
       { question: "你怎么用 SQL 定位转化问题？", starPoints: ["情境：每周复盘。", "行动：用 SQL 和数据看板拆解。", "结果：给产品提出 20 多条建议。"] },
-      { question: "没有跨境电商经验，你打算怎么上手？", starPoints: ["情境：新岗位面向海外市场。", "行动：借助东南亚站点的经验。", "结果：说明学习计划。"] },
+      { question: "如果让你负责跨境或海外市场的增长，你打算怎么上手？", starPoints: ["情境：新岗位面向海外市场。", "行动：借助东南亚站点的经验。", "结果：说明学习计划。"] },
     ],
     questionsToAsk: ["这个岗位第一个季度最重要的增长目标是什么？", "团队现在怎么做 A/B 测试和复盘？"],
   };

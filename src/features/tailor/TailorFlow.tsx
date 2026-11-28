@@ -906,7 +906,7 @@ export function TailorFlow() {
             over={fit?.over ?? false}
             onPutBack={putBackLine}
             onAddName={addNameRow}
-            match={{ match: result.match ?? prepared, example: !result.match && prepared !== null, running: matchRunning, error: matchError, onGenerate: () => void generateMatch(), onCancel: () => setMatchAsking(true) }}
+            match={{ match: result.match ?? prepared, example: !result.match && prepared !== null, running: matchRunning, error: !keyMissing && matchError === "match.err.noKey" ? null : matchError, onGenerate: () => void generateMatch(), onCancel: () => setMatchAsking(true) }}
             onEditInput={() => jump(1)}
             onEditResult={(r) => {
               setEditing(r);

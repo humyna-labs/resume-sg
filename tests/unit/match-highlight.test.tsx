@@ -277,7 +277,10 @@ for (const lang of LANGS) {
         expect(ids("match-count-evidence").length).toBe(1);
         expect(items.filter((x) => x.getAttribute("data-status") === "evidence").length).toBeGreaterThanOrEqual(3);
         expect(items.filter((x) => x.getAttribute("data-status") === "partial").length).toBeGreaterThanOrEqual(1);
-        expect(items.filter((x) => x.getAttribute("data-status") === "missing").length).toBeGreaterThanOrEqual(1);
+        // resume-sg#81: growth-zh has no missing requirement; backend-en keeps its real one
+        const missing = items.filter((x) => x.getAttribute("data-status") === "missing").length;
+        if (label === LABEL1) expect(missing).toBeGreaterThanOrEqual(1);
+        else expect(missing).toBe(0);
         expect(ids("match-strength")).toHaveLength(kept.strengths.length);
         expect(ids("match-gap")).toHaveLength(kept.gaps.length);
         expect(ids("match-question")).toHaveLength(kept.interviewQuestions.length);

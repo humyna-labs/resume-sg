@@ -32,17 +32,21 @@ for (const lang of ["en", "zh"] as const) {
       await expect(panel.getByTestId("match-req").first()).toBeVisible();
       expect(await panel.locator('[data-testid="match-req"][data-status="evidence"]').count()).toBeGreaterThanOrEqual(3);
       expect(await panel.locator('[data-testid="match-req"][data-status="partial"]').count()).toBeGreaterThanOrEqual(1);
-      expect(await panel.locator('[data-testid="match-req"][data-status="missing"]').count()).toBeGreaterThanOrEqual(1);
+      // resume-sg#81: growth-zh has no missing requirement; backend-en keeps its real one
+      const missing = await panel.locator('[data-testid="match-req"][data-status="missing"]').count();
+      if (lang === "en") expect(missing).toBeGreaterThanOrEqual(1);
+      else expect(missing).toBe(0);
       await expect(panel).toContainText(c.from);
-      await expect(panel).toContainText(c.notFound);
+      if (lang === "en") await expect(panel).toContainText(c.notFound);
       await expect(panel.locator("mark").first()).toBeVisible();
       // the three state bars are drawn (a non-zero, state-coloured left border) and differ from each other
       const bars = await panel.getByTestId("match-req").evaluateAll((els) =>
         els.map((e) => ({ status: e.getAttribute("data-status"), w: getComputedStyle(e).borderLeftWidth, colour: getComputedStyle(e).borderLeftColor })),
       );
       for (const b of bars) expect(parseFloat(b.w), `bar of ${b.status}`).toBeGreaterThan(0);
-      const colours = new Set(["evidence", "partial", "missing"].map((s) => bars.find((b) => b.status === s)?.colour));
-      expect(colours.size).toBe(3);
+      const present = lang === "en" ? ["evidence", "partial", "missing"] : ["evidence", "partial"];
+      const colours = new Set(present.map((s) => bars.find((b) => b.status === s)?.colour));
+      expect(colours.size).toBe(present.length);
       await page.screenshot({ path: `test-results/match-highlight-${lang}-1440.png`, fullPage: true });
 
       const foreign = urls.filter((u) => !(u.startsWith(origin) || u.startsWith("data:") || u.startsWith("blob:")));

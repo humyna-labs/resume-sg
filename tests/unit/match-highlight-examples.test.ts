@@ -16,13 +16,15 @@ describe("criterion 7: the examples carry a prepared match analysis", () => {
   });
   for (const label of [LABEL1, LABEL2]) {
     describe(label, () => {
-      it("has a MatchOutput with at least 3 evidence, 1 partial and 1 missing requirement", () => {
+      // resume-sg#81: growth-zh has no truly missing requirement (at least 1 partial instead); backend-en keeps its real one.
+      it("has a MatchOutput with at least 3 evidence and 1 partial requirement, and 1 missing one for backend-en only", () => {
         const m = preparedMatch(caseByLabel(label));
         expect(m, "no MatchOutput on the case").toBeTruthy();
         const n = (s: string) => (m as MatchOutput).requirements.filter((r) => r.status === s).length;
         expect(n("evidence")).toBeGreaterThanOrEqual(3);
         expect(n("partial")).toBeGreaterThanOrEqual(1);
-        expect(n("missing")).toBeGreaterThanOrEqual(1);
+        if (label === LABEL1) expect(n("missing")).toBeGreaterThanOrEqual(1);
+        else expect(n("missing")).toBe(0);
       });
       it("every jdQuote is verbatim from the job description and every evidenceQuote from the original resume", () => {
         const c = caseByLabel(label);
