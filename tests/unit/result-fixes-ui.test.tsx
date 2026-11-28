@@ -96,7 +96,10 @@ for (const ui of ["en", "zh"] as const) {
       expect(within(miss!).getByRole("heading", { name: t.missing })).toBeTruthy();
       const idsIn = (g: HTMLElement) => Array.from(g.querySelectorAll<HTMLElement>("[data-finding-id]")).map((e) => e.dataset.findingId);
       const id = (kind: string, level = "amber") => findings.find((f) => f.kind === kind && f.level === level)!.id;
-      expect(idsIn(nf!).sort()).toEqual([id("item"), id("date"), id("basics")].sort());
+      // resume-sg#49 criterion 16: the amber "name" lines (one per translated company or school) sit in this group too.
+      const nameIds = findings.filter((f) => (f.kind as string) === "name").map((f) => f.id);
+      expect(nameIds).toHaveLength(3);
+      expect(idsIn(nf!).sort()).toEqual([id("item"), id("date"), id("basics"), ...nameIds].sort());
       expect(idsIn(miss!)).toEqual([id("coverage")]);
       const red = card(id("number", "red"));
       expect(red, "the red card").toBeTruthy();

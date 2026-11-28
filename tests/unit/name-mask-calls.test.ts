@@ -28,10 +28,10 @@ afterEach(() => {
 });
 
 const MODEL = "claude-sonnet-5-5";
-const tailor = (rows: MaskRow[] | undefined = ROWS, original = ORIGINAL, jd = JD) =>
-  runTailor({ key: FAKE_KEY, model: MODEL, original, jd, lang: "en", mode: "balanced", ...(rows ? { rows } : {}) });
-const match = (rows: MaskRow[] | undefined = ROWS, original = ORIGINAL, jd = JD) =>
-  runMatch({ key: FAKE_KEY, model: MODEL, original, jd, lang: "en", ...(rows ? { rows } : {}) });
+const tailor = (rows: MaskRow[] | null = ROWS, original = ORIGINAL, jd = JD) =>
+  runTailor({ key: FAKE_KEY, model: MODEL, original, jd, lang: "en", mode: "balanced", ...(rows !== null ? { rows } : {}) });
+const match = (rows: MaskRow[] | null = ROWS, original = ORIGINAL, jd = JD) =>
+  runMatch({ key: FAKE_KEY, model: MODEL, original, jd, lang: "en", ...(rows !== null ? { rows } : {}) });
 const install = (answers: (() => Response)[]) => {
   const f = fakeFetch(answers);
   vi.stubGlobal("fetch", vi.fn(f.fn));
@@ -78,7 +78,7 @@ describe("test 1: privacy of every request body", () => {
   });
   it("without rows nothing changes: the texts go as they are", async () => {
     const seen = install([() => okResponse(restoredOutput())]);
-    await tailor(undefined);
+    await tailor(null); // null = no rows (undefined would pick the default ROWS)
     expect(seen[0]?.user).toContain(ORIGINAL);
     expect(seen[0]?.user).toContain(JD);
   });
@@ -157,7 +157,7 @@ describe("test 6 / criterion 9: a token already in the input is refused before s
   });
   it("with no rows at all the same text is refused too (the model could not tell it from a token)", async () => {
     const seen = install([() => okResponse(maskedOutput())]);
-    await expect(tailor(undefined, `${ORIGINAL}\n[[COMPANY_1]]`, JD)).rejects.toBeInstanceOf(MaskInputError);
+    await expect(tailor(null, `${ORIGINAL}\n[[COMPANY_1]]`, JD)).rejects.toBeInstanceOf(MaskInputError);
     expect(seen).toHaveLength(0);
   });
 });

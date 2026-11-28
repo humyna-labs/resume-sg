@@ -44,8 +44,10 @@ describe("criterion 9: zh -> zh, a faithful output gives no finding at all", () 
 describe("criterion 9: zh -> en, a faithful output gives no red; the only amber is the translated name", () => {
   const f = factCheck(mdOriginal, mdEnOutput(), { outputLang: "en" });
   it("no red finding", () => expect(level(f, "red")).toEqual([]));
-  it("ambers are of the expected kinds only: one basics (the name)", () => {
-    expect(level(f, "amber").map((x) => [x.kind, x.where])).toEqual([["basics", "basics.name"]]);
+  it("ambers are of the expected kinds only: one basics (the name) and, from resume-sg#49 section 4, one name line per translated company or school", () => {
+    expect(level(f, "amber").map((x) => [x.kind as string, x.where]).sort()).toEqual(
+      [["basics", "basics.name"], ["name", "education[0].school"], ["name", "experience[0].company"], ["name", "experience[1].company"]].sort(),
+    );
   });
   it("no coverage card at all, so none for ---", () => {
     expect(f.filter((x) => x.kind === "coverage")).toEqual([]);
