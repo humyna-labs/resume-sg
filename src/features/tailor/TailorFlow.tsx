@@ -25,6 +25,7 @@ import { ResumeEditor } from "../editor/ResumeEditor.tsx";
 import { computeFit } from "./fit.tsx";
 import type { Fit } from "./fit.tsx";
 import { KeyArea } from "./KeyArea.tsx";
+import { PreviewDialog } from "./PreviewDialog.tsx";
 import { guessWritten } from "./nameGuess.ts";
 import { MaskPreview, NameMaskPanel, NameMaskSummary } from "./NameMask.tsx";
 import type { MatchState } from "./MatchPanel.tsx";
@@ -365,6 +366,7 @@ export function TailorFlow() {
   const root = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
   const uid = useId();
+  const [tplPrev, setTplPrev] = useState<{ id: TemplateId; opener: HTMLElement } | null>(null);
 
   const set = (patch: Partial<Omit<WizardState, "step">>) => dispatch({ type: "set", patch });
   const go = (s: Step) => dispatch({ type: "go", step: s });
@@ -672,22 +674,42 @@ export function TailorFlow() {
           onKeyDown={(e) => arrowKeys(e, TEMPLATES.length, TEMPLATES.findIndex((x) => x.id === tpl), (i) => set({ tpl: TEMPLATES[i]?.id ?? DEFAULT_TEMPLATE }))}
         >
           {TEMPLATES.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              role="radio"
-              aria-checked={tpl === x.id}
-              className={`ftpl${tpl === x.id ? " sel" : ""}`}
-              onClick={() => set({ tpl: x.id })}
-            >
-              <Thumb id={x.id} />
-              <span className="flb">
-                {t(TPL_KEY[x.id])}
-                {x.id === DEFAULT_TEMPLATE ? <span className="ftag"> {t("flow.tpl.default")}</span> : null}
-              </span>
-            </button>
+            <div key={x.id} className="ftplw">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={tpl === x.id}
+                className={`ftpl${tpl === x.id ? " sel" : ""}`}
+                onClick={() => set({ tpl: x.id })}
+              >
+                <Thumb id={x.id} />
+                <span className="flb">
+                  {t(TPL_KEY[x.id])}
+                  {x.id === DEFAULT_TEMPLATE ? <span className="ftag"> {t("flow.tpl.default")}</span> : null}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                onClick={(e) => setTplPrev({ id: x.id, opener: e.currentTarget })}
+              >
+                {t("wz.prev.btn")}
+              </button>
+            </div>
           ))}
         </div>
+        {tplPrev ? (
+          <PreviewDialog
+            initial={tplPrev.id}
+            lang={outLang}
+            opener={tplPrev.opener}
+            onUse={(id) => {
+              set({ tpl: id });
+              setTplPrev(null);
+            }}
+            onClose={() => setTplPrev(null)}
+          />
+        ) : null}
         <h3 className="wz-label" id={`${uid}-lang`}>{t("tpl.langLabel")}</h3>
         <div
           className="fseg"
