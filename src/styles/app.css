@@ -1948,3 +1948,6 @@ a.card {
     width: 100%;
   }
 }
+.ex-check.good {
+  color: var(--ok);
+}

@@ -126,7 +126,7 @@ function ExampleCase({ c, index }: { c: SampleCase; index: number }) {
         </ul>
       </div>
 
-      <p className={findings.length === 0 ? "ex-check ok" : "ex-check bad"} data-testid="example-factcheck">
+      <p className={findings.length === 0 ? "ex-check good" : "ex-check bad"} data-testid="example-factcheck">
         {line}
       </p>
 
