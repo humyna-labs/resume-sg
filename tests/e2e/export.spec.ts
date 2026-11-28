@@ -3,7 +3,7 @@
 // print root; A4 PDF with selectable text, kept as test-results/export-sample.pdf), 8 (no request leaves the origin during
 // export) and 10 (red items open: print media shows one line and not the resume). Synthetic data; the AI call is a fake.
 //
-// Hooks: the toolbar data-testid="tailor-toolbar" with the buttons "Save as PDF" / "另存为 PDF" and
+// Hooks: the toolbar data-testid="tailor-toolbar" with the buttons "Save as PDF" / "保存为 PDF" and
 // "Download Markdown" / "下载 Markdown"; the print root [data-print-root] inside data-testid="resume-preview".
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -17,7 +17,7 @@ const API = "https://api.anthropic.com/v1/messages";
 const KEY = "sk-ant-fakekey-abcd3f9a";
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, OPTIONS" };
 const NOTICE = "请先处理红色项再导出 / Deal with the red items before exporting";
-const PDF_BTN = /save as pdf|另存为 ?PDF/i;
+const PDF_BTN = /save as pdf|保存为 ?PDF/i;
 const MD_BTN = /download markdown|下载 ?Markdown/i;
 
 async function generate(page: Page, out: TailorOutput, original: string, outLang: "中文" | "English"): Promise<void> {
@@ -70,6 +70,8 @@ test("criterion 4: Save as PDF calls window.print() once", async ({ page }) => {
   });
   await generate(page, mdEnOutput(), mdOriginal, "English");
   await bar(page).getByRole("button", { name: PDF_BTN }).click();
+  expect(await page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(0); // #74: the guide dialog first
+  await page.getByRole("dialog").getByRole("button", { name: /open the print window|打开打印窗口/i }).click();
   expect(await page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(1);
 });
 
@@ -124,6 +126,7 @@ test("criterion 8: no request leaves the page origin during export", async ({ pa
   page.on("request", (q) => seen.push(q.url()));
   const origin = new URL(page.url()).origin;
   await bar(page).getByRole("button", { name: PDF_BTN }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /open the print window|打开打印窗口/i }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), bar(page).getByRole("button", { name: MD_BTN }).click()]);
   await download.path();
   const foreign = seen.filter((u) => !u.startsWith(origin) && !u.startsWith("blob:") && !u.startsWith("data:"));

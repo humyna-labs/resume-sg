@@ -233,7 +233,7 @@ describe("criteria 4 and 6: still over two pages when nothing can move", () => {
       expect(shown).toHaveLength(6); // one bullet per entry is the floor
       const text = preview().textContent ?? "";
       for (const e of output.resume.experience) expect(text).toContain(e.company);
-      const exportBtn = within(main()).getByRole("button", { name: lang === "en" ? /save as pdf/i : /另存为 ?PDF/i });
+      const exportBtn = within(main()).getByRole("button", { name: lang === "en" ? /save as pdf/i : /保存为 ?PDF/i });
       // Changed by resume-sg#12: export is enabled (no red item) and the hint is gone; the page count stays as #11 shows it
       expect(exportBtn.hasAttribute("disabled")).toBe(false);
       expect(mainText()).not.toContain(lang === "en" ? "Export coming soon" : "导出即将上线");

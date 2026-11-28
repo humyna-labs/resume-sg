@@ -21,7 +21,7 @@ const CORS = {
 };
 const L = {
   en: { resume: "Your current resume", jd: "Job description", key: "Anthropic API key", generate: "Generate tailored resume", tab: /^Not in this version/, warn: "Still over two pages. Shorten some bullets in your base resume.", two: /\b2 pages/, one: /\b1 page(?!s)/, many: /\b([3-9]|\d\d) pages/, pdf: /save as pdf/i },
-  zh: { resume: "你的原始简历", jd: "职位描述（JD）", key: "Anthropic API key（密钥）", generate: "生成定制简历", tab: /^本版未放入/, warn: "仍超过两页，请精简原简历中的部分要点。", two: /2 页/, one: /(^|\D)1 页/, many: /([3-9]|\d\d) 页/, pdf: /另存为 ?PDF/i },
+  zh: { resume: "你的原始简历", jd: "职位描述（JD）", key: "Anthropic API key（密钥）", generate: "生成定制简历", tab: /^本版未放入/, warn: "仍超过两页，请精简原简历中的部分要点。", two: /2 页/, one: /(^|\D)1 页/, many: /([3-9]|\d\d) 页/, pdf: /保存为 ?PDF/i },
 };
 
 async function generate(page: Page, lang: "en" | "zh", fx: ReturnType<typeof synth>, requests?: string[]) {
