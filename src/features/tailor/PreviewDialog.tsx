@@ -3,6 +3,7 @@ import { useT } from "../../i18n/index.ts";
 import { TEMPLATES, referenceSample } from "../../templates/index.ts";
 import type { TemplateId } from "../../templates/index.ts";
 import { TemplateView } from "../templates/TemplateView.tsx";
+import { PAGE_W } from "../../layout/pageFit.ts";
 import { TPL_KEY } from "./ResultView.tsx";
 
 const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]";
@@ -23,6 +24,7 @@ export function PreviewDialog({ initial, lang, opener, onUse, onClose }: Props) 
   const uid = useId();
   const [shown, setShown] = useState<TemplateId>(initial);
   const [pages, setPages] = useState(1);
+  const [scale, setScale] = useState(1);
   const box = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -45,6 +47,21 @@ export function PreviewDialog({ initial, lang, opener, onUse, onClose }: Props) 
     mo.observe(el, { childList: true, subtree: true });
     return () => mo.disconnect();
   }, [shown]);
+
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    const fit = () => {
+      const cs = getComputedStyle(el);
+      const avail = el.clientWidth - parseFloat(cs.paddingLeft || "0") - parseFloat(cs.paddingRight || "0");
+      if (avail > 0) setScale(Math.min(1, avail / PAGE_W));
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -105,7 +122,7 @@ export function PreviewDialog({ initial, lang, opener, onUse, onClose }: Props) 
           </button>
         </div>
         <div className="pvbody" ref={body}>
-          <div className="pvpages">
+          <div className="pvpages" style={{ zoom: scale }}>
             <TemplateView key={shown} id={shown} resume={sample} lang={lang} />
           </div>
         </div>
