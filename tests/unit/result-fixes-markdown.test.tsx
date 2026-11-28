@@ -41,13 +41,19 @@ describe("criterion 9: zh -> zh, a faithful output gives no finding at all", () 
   it("no coverage card for ---", () => expect(f.filter((x) => x.kind === "coverage")).toEqual([]));
 });
 
-describe("criterion 9: zh -> en, a faithful output gives no red; the ambers are the translated name, titles and degree", () => {
+describe("criterion 9: zh -> en, a faithful output gives no red; the ambers are the translated name, titles, degree, company and school names", () => {
   const f = factCheck(mdOriginal, mdEnOutput(), { outputLang: "en" });
   it("no red finding", () => expect(level(f, "red")).toEqual([]));
   // Changed by resume-sg#52: a cross-language run also lists every experience title and education degree (kind "translated").
   it("ambers are of the expected kinds only: the name (basics) and one translated line per title and degree", () => {
     expect(level(f, "amber").map((x) => [x.kind, x.where]).sort()).toEqual(
-      [["basics", "basics.name"], ["translated", "education[0].degree"], ["translated", "experience[0].title"], ["translated", "experience[1].title"]].sort(),
+      [
+        ["basics", "basics.name"],
+        ["translated", "education[0].degree"], ["translated", "experience[0].title"], ["translated", "experience[1].title"],
+        // Changed by resume-sg#49 (section 4): one name line per company and school written differently from the original.
+        // The two sets are combined: none of #52's translated lines may be dropped (owner, 2026-11-28).
+        ["name", "education[0].school"], ["name", "experience[0].company"], ["name", "experience[1].company"],
+      ].sort(),
     );
   });
   it("no coverage card at all, so none for ---", () => {
