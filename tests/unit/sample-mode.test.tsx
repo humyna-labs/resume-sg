@@ -209,8 +209,7 @@ for (const lang of LANGS) {
       typeInto(resumeBox(lang), "  ");
       chooseExample(lang, LABEL1);
       expect(ask).toHaveBeenCalledTimes(1);
-      goNext();
-      expect(jdBox(lang).value).toBe("My own job description.");
+      expect(resumeBox(lang).value).toBe("  ");
     });
   });
 
