@@ -85,12 +85,15 @@ describe("criterion 2: zh original, en output: entry fields are not checked agai
     ["extras text", (o) => (o.resume.extras[0]!.items[0]!.text = "Zenith volunteer 2019")],
   ];
   it.each(fields)("%s: a Latin token absent from the original gives no finding of its own", (_n, mutate) => {
+    // resume-sg#49 section 4: a company or school name written differently from the original now gives an amber
+    // "name" finding of its own; every other finding stays exactly as before.
+    const notName = (l: Finding[]) => l.filter((x) => (x.kind as string) !== "name");
     const base = factCheck(zhOriginal, zhEnOut(), en);
     const out = zhEnOut();
     mutate(out);
     const f = factCheck(zhOriginal, out, en);
     expect(kind(f, "unsourced")).toEqual([]);
-    expect(f.map((x) => x.id).sort()).toEqual(base.map((x) => x.id).sort());
+    expect(notName(f).map((x) => x.id).sort()).toEqual(notName(base).map((x) => x.id).sort());
   });
 
   it("a wrong entry source is still red source", () => {
