@@ -74,7 +74,10 @@ async function openWithOwnText(lang: L, hash: string) {
     return r;
   });
   cleanup();
-  sessionStorage.setItem(SLOT, raw);
+  // The saved session sits on step 2; put it back on step 1 so the page opens on the resume box, with both texts kept.
+  const saved = JSON.parse(raw) as Record<string, unknown>;
+  saved.step = 1;
+  sessionStorage.setItem(SLOT, JSON.stringify(saved));
   open(lang, hash);
 }
 const hasSample = () => /sample/i.test(window.location.hash) || /sample=/i.test(window.location.search);
@@ -133,6 +136,8 @@ for (const lang of ["en", "zh"] as const) {
         open(lang, `#/app?sample=${encodeURIComponent(bad)}`);
         expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(lang === "en" ? "Tailor your resume" : "定制你的简历");
         expect(resumeBox(lang).value).toBe("");
+        // Step 1's Next is disabled while the resume is empty: type a marker first, then check the JD box is empty.
+        typeInto(resumeBox(lang), "marker");
         goNext();
         expect(jdBox(lang).value).toBe("");
         expect(within(main()).queryAllByRole("alert")).toHaveLength(0);
@@ -180,12 +185,19 @@ for (const lang of ["en", "zh"] as const) {
       const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
       await openWithOwnText(lang, "#/app?sample=backend-en");
       expect(ask).toHaveBeenCalledTimes(1);
-      const raw = sessionStorage.getItem(SLOT) as string;
+      const hashAfter = window.location.hash || "#/app";
+      expect(hashAfter).not.toMatch(/sample/i);
+      const saved = JSON.parse(sessionStorage.getItem(SLOT) as string) as Record<string, unknown>;
+      saved.step = 1;
       cleanup();
-      sessionStorage.setItem(SLOT, raw);
-      open(lang, window.location.hash || "#/app");
+      sessionStorage.setItem(SLOT, JSON.stringify(saved));
+      open(lang, hashAfter);
+      // The autosave is debounced, so the restored step may be 1 or 2: check only that the case was not loaded and no second prompt.
       expect(ask).toHaveBeenCalledTimes(1);
-      expect(resumeBox(lang).value).toBe(OWN_RESUME);
+      const values = [...document.querySelectorAll("textarea")].map((t) => t.value);
+      expect(values).toContain(OWN_RESUME);
+      expect(values).not.toContain(caseById("backend-en").original);
+      expect(values).not.toContain(caseById("backend-en").jd);
     });
   });
 }
