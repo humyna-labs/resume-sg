@@ -34,12 +34,12 @@ export function toMarkdown(resume: Resume, lang: TemplateLang): string {
     const list = filled(items).map((x) => `- ${esc(x.trim())}`);
     if (list.length > 0) blocks.push(list.join("\n"));
   };
-  const dateLine = (start: string, end: string) => {
+  /** A heading line with its date joined at the end by " · "; with no heading text the date stands on its own line. */
+  const heading = (level: number, text: string, start = "", end = "") => {
     const d = range(start, end, lang);
-    if (d !== "") blocks.push(esc(d));
-  };
-  const heading = (level: number, text: string) => {
-    if (text !== "") blocks.push(`${"#".repeat(level)} ${text}`);
+    const date = d === "" ? "" : esc(d);
+    if (text !== "") blocks.push(`${"#".repeat(level)} ${text}${date === "" ? "" : ` · ${date}`}`);
+    else if (date !== "") blocks.push(date);
   };
   const tech = (p: Project) => {
     const items = filled(p.tech).map((x) => one(x));
@@ -75,12 +75,10 @@ export function toMarkdown(resume: Resume, lang: TemplateLang): string {
         const roleLevel = g.length > 1 && company.trim() !== "" ? 4 : 3;
         if (roleLevel === 4) heading(3, title(company));
         for (const e of g) {
-          heading(roleLevel, roleLevel === 4 ? title(e.title) : title(e.title, company));
-          dateLine(e.start, e.end);
+          heading(roleLevel, roleLevel === 4 ? title(e.title) : title(e.title, company), e.start, e.end);
           bullets(e.bullets);
           for (const p of nestedIn(e.id)) {
-            heading(roleLevel + 1, title(p.name, p.role));
-            dateLine(p.start, p.end);
+            heading(roleLevel + 1, title(p.name, p.role), p.start, p.end);
             tech(p);
             bullets(p.bullets);
           }
@@ -91,8 +89,7 @@ export function toMarkdown(resume: Resume, lang: TemplateLang): string {
     projects: () => section(names.projects, () => {
       for (const p of loose) {
         const meta = [p.role.trim(), p.org.trim()].filter((s) => s !== "").join(" · ");
-        heading(3, title(p.name, meta));
-        dateLine(p.start, p.end);
+        heading(3, title(p.name, meta), p.start, p.end);
         tech(p);
         bullets(p.bullets);
       }
@@ -101,8 +98,7 @@ export function toMarkdown(resume: Resume, lang: TemplateLang): string {
     education: () => section(names.education, () => {
       for (const e of resume.education) {
         if (educationIsEmpty(e)) continue;
-        heading(3, title(e.school, e.degree));
-        dateLine(e.start, e.end);
+        heading(3, title(e.school, e.degree), e.start, e.end);
         bullets(e.details);
       }
     }),
