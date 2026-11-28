@@ -10,7 +10,7 @@ const pick = (m: Record<string, unknown>, name: string): Dict => (m.default ?? m
 const en = pick(enMod, "en");
 const zh = pick(zhMod, "zh");
 
-const ROUTES = ["#/", "#/app", "#/how-it-works", "#/faq", "#/contact", "#/privacy"];
+const ROUTES = ["#/", "#/app", "#/example", "#/how-it-works", "#/faq", "#/contact", "#/privacy"];
 
 function setup(hash: string, lang = "en-US") {
   vi.spyOn(window.navigator, "language", "get").mockReturnValue(lang);
@@ -25,10 +25,10 @@ const main = () => screen.getByRole("main");
 const footer = () => screen.getAllByRole("contentinfo")[0] as HTMLElement;
 
 const LABELS = {
-  en: ["Start", "How it works", "FAQ", "Contact"],
-  zh: ["开始定制", "工作原理", "常见问题", "联系我们"],
+  en: ["Start", "Example", "How it works", "FAQ", "Contact"],
+  zh: ["开始定制", "示例", "工作原理", "常见问题", "联系我们"],
 };
-const HREFS = ["#/app", "#/how-it-works", "#/faq", "#/contact"];
+const HREFS = ["#/app", "#/example", "#/how-it-works", "#/faq", "#/contact"];
 const REPO = "https://github.com/humyna-labs/resume-sg";
 
 beforeEach(() => {
@@ -42,7 +42,7 @@ afterEach(() => {
 describe("navigation (criterion 1)", () => {
   for (const route of ROUTES) {
     for (const lang of ["en", "zh"] as const) {
-      it(`shows logo, four links and a switch on ${route} in ${lang}`, () => {
+      it(`shows logo, five links and a switch on ${route} in ${lang}`, () => {
         setup(route, lang === "zh" ? "zh-CN" : "en-US");
         const n = within(nav());
         expect(n.getByRole("link", { name: /^JD2CV/ }).getAttribute("href")).toBe("#/");

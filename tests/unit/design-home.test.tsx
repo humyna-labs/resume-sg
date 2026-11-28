@@ -17,6 +17,7 @@ const T = {
     h1Muted: "对准这个岗位。",
     sub: "粘贴职位描述，AI 帮你把简历改成这个岗位要的样子：1 到 2 页，中文或英文，不编造任何经历。",
     how: "了解工作原理 ›",
+    example: "看个例子 ›",
     jdTag: "职位描述",
     jdT: "高级后端工程师 · 支付平台",
     jd: ["负责支付清算核心系统的设计与演进", "有高并发交易系统经验，熟悉 Kafka", "能带领小团队，推动工程质量"],
@@ -56,6 +57,7 @@ const T = {
     h1Muted: "aimed at this job.",
     sub: "Paste a job description and AI tailors your resume to it: one or two pages, in English or Chinese, with nothing made up.",
     how: "How it works ›",
+    example: "See an example ›",
     jdTag: "Job description",
     jdT: "Senior Backend Engineer · Payments",
     jd: [
@@ -154,6 +156,8 @@ for (const lang of ["en", "zh"] as const) {
       const starts = m.getAllByRole("link", { name: c.start });
       expect(starts.length).toBeGreaterThanOrEqual(2); // hero and closing band
       for (const a of starts) expect(a.getAttribute("href")).toBe("#/app");
+      // resume-sg#20: the ghost button is now "See an example"; How it works is a text link under the visual
+      expect(m.getByRole("link", { name: c.example }).getAttribute("href")).toBe("#/example");
       expect(m.getByRole("link", { name: c.how }).getAttribute("href")).toBe("#/how-it-works");
     });
 

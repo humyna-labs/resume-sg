@@ -8,6 +8,8 @@ export interface SampleCase {
   label: string;
   original: string;
   jd: string;
+  /** Phrases of the job description that the example page highlights. */
+  keyPhrases: string[];
   mode: TailorMode;
   lang: OutputLang;
   output: TailorOutput;
@@ -311,6 +313,7 @@ export const SAMPLE_CASES: SampleCase[] = [
     label: "英文 · 后端工程师 / English · Backend engineer",
     original: original1,
     jd: jd1,
+    keyPhrases: ["Java", "Kotlin", "payment", "settlement", "Kafka", "idempotent", "reliability", "mentoring", "AWS", "Kubernetes"],
     mode: "balanced",
     lang: "en",
     output: output1(),
@@ -320,6 +323,7 @@ export const SAMPLE_CASES: SampleCase[] = [
     label: "中文 · 增长运营 / Chinese · Growth operations",
     original: original2,
     jd: jd2,
+    keyPhrases: ["用户增长", "首单转化", "拉新", "召回", "A/B 测试", "SQL", "跨境", "英语"],
     mode: "results-first",
     lang: "zh",
     output: output2(),

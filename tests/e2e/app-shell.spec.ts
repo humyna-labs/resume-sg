@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 const ROUTES = [
   { hash: "#/", name: "home" },
   { hash: "#/app", name: "app" },
+  { hash: "#/example", name: "example" },
   { hash: "#/how-it-works", name: "how-it-works" },
   { hash: "#/faq", name: "faq" },
   { hash: "#/contact", name: "contact" },
