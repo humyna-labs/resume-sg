@@ -16,8 +16,8 @@ const NAV = {
   zh: { how: "工作原理", faq: "常见问题", contact: "联系我们", start: "开始定制", menu: "菜单", langText: "EN" },
 };
 const HOME = {
-  en: { h1: "Your resume, aimed at this job.", reasons: "Three reasons you can trust it", steps: "Three steps", free: "Free", step1: "Add your resume", tag: "Job description", cvTag: "Tailored resume", how: "How it works ›" },
-  zh: { h1: "简历，对准这个岗位。", reasons: "放心用，是因为这三点", steps: "三步完成", free: "完全免费", step1: "放入原简历", tag: "职位描述", cvTag: "定制后的简历", how: "了解工作原理 ›" },
+  en: { h1: "Your resume, aimed at this job.", reasons: "Three reasons you can trust it", steps: "Three steps", free: "Free", step1: "Add your resume", tag: "Job description", cvTag: "Tailored resume", how: "How it works ›", example: "See an example ›" },
+  zh: { h1: "简历，对准这个岗位。", reasons: "放心用，是因为这三点", steps: "三步完成", free: "完全免费", step1: "放入原简历", tag: "职位描述", cvTag: "定制后的简历", how: "了解工作原理 ›", example: "看个例子 ›" },
 };
 const ROUTES = ["#/", "#/app", "#/how-it-works", "#/faq", "#/contact", "#/privacy"];
 const INFO = [
@@ -191,7 +191,7 @@ for (const lang of LANGS) {
       // buttons side by side
       const main = page.getByRole("main");
       const primary = main.getByRole("link", { name: NAV[lang].start, exact: true }).first();
-      const ghost = main.getByRole("link", { name: h.how, exact: true });
+      const ghost = main.getByRole("link", { name: h.example, exact: true });
       const pb = await primary.boundingBox();
       const gb = await ghost.boundingBox();
       expect(Math.abs((pb?.y ?? 0) - (gb?.y ?? 99))).toBeLessThan(4);
@@ -215,7 +215,7 @@ for (const lang of LANGS) {
 
       const main = page.getByRole("main");
       const primary = main.getByRole("link", { name: NAV[lang].start, exact: true }).first();
-      const ghost = main.getByRole("link", { name: h.how, exact: true });
+      const ghost = main.getByRole("link", { name: h.example, exact: true });
       const pb = await bb(primary);
       const gb = await bb(ghost);
       expect(pb.width).toBeGreaterThanOrEqual(340); // 390 - 2 x 24 = 342
