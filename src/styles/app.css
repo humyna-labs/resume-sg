@@ -1838,3 +1838,16 @@ mark {
     display: none;
   }
 }
+
+.wz-example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.wz-example-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}

@@ -361,6 +361,8 @@ const zhStrings: Omit<Dict, "rich"> = {
   "flow.resumeHelp": "中文或英文都可以，直接粘贴全文",
   "flow.chars": "字",
   "flow.example": "用示例试试",
+  "flow.example.ask": "用示例替换你已填写的简历和职位描述吗？",
+  "flow.example.result": "示例结果（未调用 AI）",
   "flow.jdLabel": "职位描述（JD）",
   "flow.jdHelp": "粘贴职位描述全文",
   "flow.step3": "选模板和方式",

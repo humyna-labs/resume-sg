@@ -210,6 +210,8 @@ export interface ResultProps {
   onDecide: (id: string, d: Decision | null) => void;
   crossLang: boolean;
   snapshot: ResultSnapshot;
+  /** A prepared example result (resume-sg#21): labelled, no AI call was made. */
+  example?: boolean;
   tpl: TemplateId;
   onTemplate: (id: TemplateId) => void;
   onEditInput: () => void;
@@ -249,11 +251,18 @@ export function ResultView(p: ResultProps) {
     p.snapshot.lang === "zh" ? t("tpl.chinese") : t("tpl.english"),
     t(MODE_KEY[p.snapshot.mode]),
     p.snapshot.modelName,
-  ].join(" · ");
+  ]
+    .filter((x) => x !== "")
+    .join(" · ");
 
   return (
     <>
       <div className="fcol" data-testid="tailor-result">
+        {p.example ? (
+          <p className="fnote" role="status" data-testid="example-label">
+            {t("flow.example.result")}
+          </p>
+        ) : null}
         <section className="card fcard">
           <div className="ftabs" role="tablist">
             {tabs.map((x) => (

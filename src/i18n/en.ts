@@ -359,6 +359,8 @@ const strings = {
   "flow.resumeHelp": "Chinese or English, paste the whole resume",
   "flow.chars": "characters",
   "flow.example": "Try an example",
+  "flow.example.ask": "Replace the resume and job description you have typed with this example?",
+  "flow.example.result": "Example result (no AI call)",
   "flow.jdLabel": "Job description",
   "flow.jdHelp": "Paste the whole job description",
   "flow.step3": "Pick a template and a style",

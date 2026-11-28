@@ -10,6 +10,8 @@ import { TailorCutOffError, TailorInvalidError, runTailor } from "../../ai/tailo
 import type { OutputLang, TailorMode } from "../../ai/tailor.ts";
 import { DEFAULT_MODEL, MODEL_CHOICES } from "../../ai/settings.ts";
 import type { Decision, Finding, TailorOutput } from "../../ai/types.ts";
+import { EXAMPLE_MODEL, SAMPLE_CASES, matchingCase } from "../../examples/index.ts";
+import type { SampleCase } from "../../examples/index.ts";
 import type { StrKey } from "../../i18n/en.ts";
 import { useLang, useT } from "../../i18n/index.ts";
 import { clearAll, clearSession, loadSession, saveSession } from "../../privacy/sessionStore.ts";
@@ -60,7 +62,7 @@ type TFn = ReturnType<typeof useT>;
 
 function buildResult(output: TailorOutput, base: ResultBase, generatedAt: number, t: TFn, nameRows: MaskRow[] = []): ResultState {
   const known = MODEL_CHOICES.find((m) => m.value === base.model);
-  const modelName = known ? t(known.labelKey).replace(/\s*[（(].*$/, "") : base.model;
+  const modelName = base.model === EXAMPLE_MODEL ? "" : known ? t(known.labelKey).replace(/\s*[（(].*$/, "") : base.model;
   return {
     output,
     findings: factCheck(base.original, output, { outputLang: base.lang, nameRows }),
@@ -366,6 +368,7 @@ export function TailorFlow() {
   const root = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
   const uid = useId();
+  const [examplesOpen, setExamplesOpen] = useState(false);
   const [tplPrev, setTplPrev] = useState<{ id: TemplateId; opener: HTMLElement } | null>(null);
 
   const set = (patch: Partial<Omit<WizardState, "step">>) => dispatch({ type: "set", patch });
@@ -374,7 +377,9 @@ export function TailorFlow() {
   const resumeProblem = textProblem(original, RESUME_MAX_CHARS);
   const jdProblem = textProblem(jd, JD_MAX_CHARS);
   const keyMissing = cfg.key.trim() === "";
-  const ready = resumeProblem === null && jdProblem === null && !keyMissing && cfg.modelOk;
+  // Without a key, texts still equal to a sample case get that case's prepared result (no request).
+  const sample = keyMissing ? matchingCase(original, jd) : null;
+  const ready = sample !== null || (resumeProblem === null && jdProblem === null && !keyMissing && cfg.modelOk);
   const running = phase === "running";
   const active = useMemo(() => activeRows(rows), [rows]);
   // The mask of the current texts, for the counts, the summary and the preview (step 4 only). null: nothing listed, or an input holds a token.
@@ -456,6 +461,17 @@ export function TailorFlow() {
     setMaskOpen(false);
     stopMatch();
     setMatchError(null);
+    if (sample) {
+      const res = buildResult(sample.output, { original, jd, lang: sample.lang, mode: sample.mode, model: EXAMPLE_MODEL }, nowMs(), t, active);
+      setFit(refit(res, {}, [], tpl));
+      setResult(res);
+      setDecisions({});
+      setPutBack([]);
+      setPhase("result");
+      go(5);
+      busy.current = false;
+      return;
+    }
     setPhase("running");
     go(5);
     const c = new AbortController();
@@ -510,7 +526,7 @@ export function TailorFlow() {
     matchCtl.current = c;
     const { original: orig, jd: jdText } = result.base;
     try {
-      const output = await runMatch({ key: cfg.key, model: result.base.model, original: orig, jd: jdText, lang: result.lang, signal: c.signal, rows: active });
+      const output = await runMatch({ key: cfg.key, model: result.base.model === EXAMPLE_MODEL ? cfg.model : result.base.model, original: orig, jd: jdText, lang: result.lang, signal: c.signal, rows: active });
       if (c.signal.aborted) return;
       const { kept, dropped } = checkMatch(orig, jdText, output);
       setResult((r) => (r ? { ...r, match: { output: kept, dropped } } : r));
@@ -579,6 +595,12 @@ export function TailorFlow() {
     decide(f.id, "kept");
   }
 
+  function pickExample(c: SampleCase) {
+    setExamplesOpen(false);
+    if ((original.trim() !== "" || jd.trim() !== "") && !window.confirm(t("flow.example.ask"))) return;
+    set({ original: c.original, jd: c.jd, mode: c.mode, lang: c.lang });
+  }
+
   function jump(s: Step) {
     stopMatch();
     setPhase("input");
@@ -634,6 +656,22 @@ export function TailorFlow() {
     return {
       body: (
         <>
+          {isResume ? (
+            <div className="wz-example">
+              <button type="button" className="btn btn-sm btn-secondary" aria-expanded={examplesOpen} onClick={() => setExamplesOpen((o) => !o)}>
+                {t("flow.example")}
+              </button>
+              {examplesOpen ? (
+                <div className="wz-example-list" role="group" aria-label={t("flow.example")}>
+                  {SAMPLE_CASES.map((c) => (
+                    <button key={c.id} type="button" className="btn btn-sm btn-ghost" onClick={() => pickExample(c)}>
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <label className="wz-sr" htmlFor={`${uid}-${kind}`}>
             {t(isResume ? "flow.resumeLabel" : "flow.jdLabel")}
           </label>
@@ -756,7 +794,7 @@ export function TailorFlow() {
     );
   } else if (step === 4) {
     ok = ready;
-    hints = keyMissing ? [hint("key", t("flow.hint.key"))] : [];
+    hints = keyMissing && !sample ? [hint("key", t("flow.hint.key"))] : [];
     const firstLine = jd.split("\n").find((l) => l.trim() !== "") ?? "";
     const row = (k: string, label: string, value: ReactNode, to: Step) => (
       <div className="wz-row" data-row={k}>
@@ -832,6 +870,7 @@ export function TailorFlow() {
             onDecide={decide}
             crossLang={detectLang(result.original) !== result.lang}
             snapshot={result.snapshot}
+            example={result.base.model === EXAMPLE_MODEL}
             tpl={tpl}
             onTemplate={changeTemplate}
             over={fit?.over ?? false}
