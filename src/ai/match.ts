@@ -1,6 +1,8 @@
 // The match analysis call: request builder, hand-written validator, pure quote check, one retry.
 import { callAnthropic } from "./anthropic.ts";
 import { fenceInputs, retryText } from "./fence.ts";
+import { hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
+import type { MaskResult, MaskRow } from "./mask.ts";
 import promptRaw from "./prompts/match.txt?raw";
 import { TailorCutOffError, TailorInvalidError, problemPaths } from "./tailor.ts";
 import type { OutputLang } from "./tailor.ts";
@@ -148,6 +150,8 @@ export function checkMatch(original: string, jd: string, out: MatchOutput): { ke
 
 // ---------------------------------------------------------------- the call
 export interface MatchRun extends MatchInput {
+  /** The user's name table (resume-sg#49), masked and restored as for the tailor call. */
+  rows?: MaskRow[];
   key: string;
   model: string;
   signal?: AbortSignal;
@@ -155,24 +159,40 @@ export interface MatchRun extends MatchInput {
 
 const MAX_TOKENS = 16000;
 
+function restoreMatch(text: string, masked: MaskResult | null): MatchOutput {
+  const parsed = parseMatchOutput(text);
+  if (!masked) return parsed;
+  const { output, problems } = unmaskOutput(parsed, masked);
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+  return output as MatchOutput;
+}
+
 /** One AI call; on a normal end with invalid output one retry with the problems appended; a cut-off answer is not retried. */
 export async function runMatch(run: MatchRun): Promise<MatchOutput> {
-  const { system, user } = buildMatchRequest(run);
+  const masked = run.rows && run.rows.length > 0 ? maskInputs([run.original, run.jd], run.rows) : null;
+  const { system, user } = buildMatchRequest(masked ? { ...run, original: masked.texts[0] ?? "", jd: masked.texts[1] ?? "" } : run);
   const call = (content: string) =>
     callAnthropic({ key: run.key, model: run.model, system, user: content, maxTokens: MAX_TOKENS, ...(run.signal ? { signal: run.signal } : {}) });
+  const done = (text: string, tokens: number | null): MatchOutput => {
+    const out = restoreMatch(text, masked);
+    if (masked && hasTokenLike(out)) throw new TailorInvalidError([], tokens);
+    return out;
+  };
   const first = await call(user);
   if (first.stopReason === "max_tokens") throw new TailorCutOffError(first.outputTokens);
   let problems: string;
   try {
-    return parseMatchOutput(first.text);
+    return done(first.text, first.outputTokens);
   } catch (e) {
+    if (e instanceof TailorInvalidError) throw e;
     problems = e instanceof Error ? e.message : "invalid output";
   }
   const second = await call(`${user}\n\n${retryText(problemPaths(problems))}`);
   if (second.stopReason === "max_tokens") throw new TailorCutOffError(second.outputTokens);
   try {
-    return parseMatchOutput(second.text);
+    return done(second.text, second.outputTokens);
   } catch (e) {
+    if (e instanceof TailorInvalidError) throw e;
     throw new TailorInvalidError(problemPaths(e instanceof Error ? e.message : ""), second.outputTokens);
   }
 }

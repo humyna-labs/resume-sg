@@ -13,7 +13,11 @@ MODE
 {{MODE}}
 
 OUTPUT LANGUAGE
-Write every text field of the resume, "changes" and the section headings in {{LANGUAGE}}. If the original is in another language, translate it faithfully; names of people, companies, products and technologies stay as they are written in the original.
+Write every text field of the resume, "changes" and the section headings in {{LANGUAGE}}. If the original is in another language, translate it faithfully; names of people, products and technologies stay as they are written in the original.
+Company and school names: when the output language differs from the original, write the name in the output language only if you know its official name there (for example 腾讯 is Tencent, 北京大学 is Peking University). Otherwise keep the name readable without inventing a meaning: use Hanyu Pinyin for a Chinese name and translate the legal suffix (for example "Shenzhen Xinghe Technology Co., Ltd."). Never invent an official name you do not know.
+
+NAME TOKENS
+Some real names in the texts are hidden by the user and appear as tokens: [[PERSON_1]], [[COMPANY_1]], [[SCHOOL_1]], [[OTHER_1]] and so on. A token stands for a real name that you must not and cannot know. Copy every token exactly, with its brackets and number. Never translate, expand, guess, merge or drop a token. Use it wherever that name belongs (a company token as the company, a person token as the name, and so on), also in the summary and in "changes". In every "source" field copy the token as it appears in the original text you were given.
 
 THE "source" RULE
 Every experience, education and certificate entry, every project, every bullet and every item of an extras section carries "source": an exact substring of the original resume text, copied character for character, in the original language, even when the output is translated. Never paraphrase a source and never use text from the job description as a source.

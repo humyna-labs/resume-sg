@@ -1,6 +1,7 @@
 // Session autosave (brief v5.2 section 3): the input, the options and the last result live in sessionStorage,
 // which belongs to this tab only and is gone when the tab closes. Never localStorage, cookies or IndexedDB.
 // The API key is never stored here: saveSession throws if any string value equals the current key.
+import type { MaskRow } from "../ai/mask.ts";
 import type { OutputLang, TailorMode } from "../ai/tailor.ts";
 import { matchProblems } from "../ai/match.ts";
 import type { Decision, MatchOutput, TailorOutput } from "../ai/types.ts";
@@ -28,6 +29,8 @@ export interface Session {
   jd: string;
   options: { template: string; lang: OutputLang; mode: TailorMode; model: string };
   step: SessionStep;
+  /** The name table of the name mask (resume-sg#49): the names as typed, same rules as the resume text. */
+  rows?: MaskRow[];
   result?: SessionResult;
   pending?: true;
 }
@@ -62,6 +65,18 @@ function validResult(r: unknown): boolean {
   return isObj(b) && isStr(b.original) && isStr(b.jd) && (b.lang === "en" || b.lang === "zh") && MODES.includes(b.mode as string) && isStr(b.model);
 }
 
+function validRows(v: unknown): boolean {
+  if (!isArr(v) || v.length > 20) return false;
+  return v.every(
+    (r) =>
+      isObj(r) &&
+      ["person", "company", "school", "other"].includes(r.type as string) &&
+      isStr(r.written) &&
+      (r.showAs === undefined || isStr(r.showAs)) &&
+      Object.keys(r).every((k) => k === "type" || k === "written" || k === "showAs"),
+  );
+}
+
 function validSession(s: unknown): s is Session {
   if (!isObj(s) || s.version !== 1 || typeof s.savedAt !== "number") return false;
   if (!isStr(s.original) || !isStr(s.jd)) return false;
@@ -69,6 +84,7 @@ function validSession(s: unknown): s is Session {
   if (!isObj(o) || !isStr(o.template) || !isStr(o.model)) return false;
   if ((o.lang !== "en" && o.lang !== "zh") || !MODES.includes(o.mode as string)) return false;
   if (![1, 2, 3, 4, 5].includes(s.step as number)) return false;
+  if (s.rows !== undefined && !validRows(s.rows)) return false;
   if (s.result !== undefined && !validResult(s.result)) return false;
   return s.pending === undefined || s.pending === true;
 }

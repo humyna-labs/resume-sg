@@ -87,6 +87,7 @@ const KIND_KEY: Record<Finding["kind"], StrKey> = {
   item: "flow.f.item",
   coverage: "flow.f.coverage",
   translated: "flow.translated",
+  name: "mask.name.wrote",
 };
 
 function FindingRow({
@@ -94,14 +95,17 @@ function FindingRow({
   decision,
   out,
   onDecide,
+  onAddName,
 }: {
   f: Finding;
   decision: Decision | undefined;
   out: TailorOutput;
   onDecide: (id: string, d: Decision | null) => void;
+  onAddName?: (f: Finding) => void;
 }) {
   const t = useT();
   const red = f.level === "red";
+  const nameLine = !red && f.kind === "name";
   const addable = !red && f.kind === "coverage";
   const nameNote = !red && f.kind === "basics";
   const translated = !red && f.kind === "translated";
@@ -112,8 +116,8 @@ function FindingRow({
   return (
     <div className={`ffind ${red ? "red" : "amber"}${status ? " done" : ""}`} data-finding-id={f.id}>
       <div className="fq">
-        {translated ? null : t(nameNote ? "flow.f.name" : elsewhere ? "flow.f.elsewhere" : tooShort ? "flow.f.sourceShort" : KIND_KEY[f.kind])}
-        <mark>{f.value}</mark>
+        {nameLine ? t("mask.name.wrote").replace("{name}", () => f.value) : translated ? null : t(nameNote ? "flow.f.name" : elsewhere ? "flow.f.elsewhere" : tooShort ? "flow.f.sourceShort" : KIND_KEY[f.kind])}
+        {nameLine ? null : <mark>{f.value}</mark>}
       </div>
       <div className="fsmall">
         {t("flow.where")}
@@ -133,6 +137,12 @@ function FindingRow({
           </button>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => onDecide(f.id, "kept")}>
             {t(red ? "flow.keep" : "flow.keepOk")}
+          </button>
+        </div>
+      ) : nameLine ? (
+        <div className="facts">
+          <button type="button" className="btn btn-sm btn-secondary" data-testid="finding-add-name" onClick={() => onAddName?.(f)}>
+            {t("mask.name.add")}
           </button>
         </div>
       ) : nameNote || translated ? (
@@ -208,6 +218,8 @@ export interface ResultProps {
   over: boolean;
   onPutBack: (source: string) => void;
   match: MatchPanelProps;
+  /** "Add to the name table" on a name line of the Check tab (resume-sg#49). */
+  onAddName?: (f: Finding) => void;
 }
 
 export function ResultView(p: ResultProps) {
@@ -221,7 +233,7 @@ export function ResultView(p: ResultProps) {
   const translatedF = p.findings.filter((f) => f.level === "amber" && f.kind === "translated");
   const notFound = p.findings.filter((f) => f.level === "amber" && f.kind !== "coverage" && f.kind !== "translated");
   // Green only when nothing but the Translated lines (and, cross-language, the name note) is left to look at.
-  const allClear = open === 0 && p.findings.every((f) => f.level === "red" || f.kind === "translated" || (p.crossLang && f.kind === "basics"));
+  const allClear = open === 0 && p.findings.every((f) => f.level === "red" || f.kind === "translated" || f.kind === "name" || (p.crossLang && f.kind === "basics"));
   const missing = p.findings.filter((f) => f.level === "amber" && f.kind === "coverage");
   const tabs: { id: TabId; label: StrKey; count: ReactNode; good: boolean }[] = [
     { id: "check", label: "flow.tab.check", count: open > 0 ? fill(t("flow.toReview"), open) : "✓", good: open === 0 },
@@ -229,7 +241,7 @@ export function ResultView(p: ResultProps) {
     { id: "notIncluded", label: "flow.tab.notIncluded", count: p.shown.notIncluded.length, good: true },
     { id: "match", label: "flow.tab.match", count: null, good: true },
   ];
-  const row = (f: Finding) => <FindingRow key={f.id} f={f} decision={p.decisions[f.id]} out={p.output} onDecide={p.onDecide} />;
+  const row = (f: Finding) => <FindingRow key={f.id} f={f} decision={p.decisions[f.id]} out={p.output} onDecide={p.onDecide} onAddName={p.onAddName} />;
   const modelLine = [
     `${t("flow.sum.resume")} ${fmt(p.snapshot.originalLen)} ${t("flow.chars")}`,
     `${t("flow.sum.jd")} ${fmt(p.snapshot.jdLen)} ${t("flow.chars")}`,
