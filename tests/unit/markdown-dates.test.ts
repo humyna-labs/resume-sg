@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_CASES } from "../../src/examples/index.ts";
 import { toMarkdown } from "../../src/export/markdown.ts";
 import { emptyResume } from "../../src/resume/model.ts";
-import type { Experience, Project, Resume } from "../../src/resume/model.ts";
+import type { Experience, Project, Resume, SectionId } from "../../src/resume/model.ts";
 
 const lines = (md: string) => md.split("\n");
 const base = (name = "Zed Sample"): Resume => ({ ...emptyResume(), basics: { ...emptyResume().basics, name } });
@@ -20,11 +20,11 @@ describe("criterion 1: the date ends the heading line, after ' · ' (four places
     expect(lines(md)).toContain("### Lead Backend Engineer — Harborline Payments · Mar 2021 – Present");
     expect(lines(md)).not.toContain("Mar 2021 – Present");
   });
-  it("experience, zh: '### 后端工程师　星河科技 · 2017.07 – 2021.02'", () => {
+  it("experience, zh: '### 后端工程师\u3000星河科技 · 2017.07 – 2021.02'", () => {
     const r = base();
     r.experience = [exp({ title: "后端工程师", company: "星河科技", start: "2017-07", end: "2021-02", bullets: ["负责结算服务。"] })];
     const md = toMarkdown(r, "zh");
-    expect(lines(md)).toContain("### 后端工程师　星河科技 · 2017.07 – 2021.02");
+    expect(lines(md)).toContain("### 后端工程师\u3000星河科技 · 2017.07 – 2021.02");
     expect(lines(md)).not.toContain("2017.07 – 2021.02");
   });
   it("a project nested under an experience, en and zh (one level below the role heading)", () => {
@@ -36,21 +36,21 @@ describe("criterion 1: the date ends the heading line, after ' · ' (four places
     expect(lines(en)).toContain("#### Route Review — Lead · Jan 2022 – Jun 2022");
     expect(lines(en)).not.toContain("Jan 2022 – Jun 2022");
     const zh = toMarkdown(r, "zh");
-    expect(lines(zh)).toContain("#### Route Review　Lead · 2022.01 – 2022.06");
+    expect(lines(zh)).toContain("#### Route Review\u3000Lead · 2022.01 – 2022.06");
     expect(lines(zh)).not.toContain("2022.01 – 2022.06");
   });
   it("a project listed on its own, en and zh", () => {
     const r = base();
     r.projects = [proj({ name: "Dock Planner", role: "Owner", start: "2023-02", end: "2023-08", bullets: ["Cut waiting time."] })];
     expect(lines(toMarkdown(r, "en"))).toContain("### Dock Planner — Owner · Feb 2023 – Aug 2023");
-    expect(lines(toMarkdown(r, "zh"))).toContain("### Dock Planner　Owner · 2023.02 – 2023.08");
+    expect(lines(toMarkdown(r, "zh"))).toContain("### Dock Planner\u3000Owner · 2023.02 – 2023.08");
     expect(toMarkdown(r, "en")).not.toMatch(/^Feb 2023 – Aug 2023$/m);
   });
   it("education, en and zh: '### Example University — B.Eng. Computer Science · 2011 – 2015'", () => {
     const r = base();
     r.education = [{ id: "d1", school: "Example University", degree: "B.Eng. Computer Science", start: "2011", end: "2015", details: [] }];
     expect(lines(toMarkdown(r, "en"))).toContain("### Example University — B.Eng. Computer Science · 2011 – 2015");
-    expect(lines(toMarkdown(r, "zh"))).toContain("### Example University　B.Eng. Computer Science · 2011 – 2015");
+    expect(lines(toMarkdown(r, "zh"))).toContain("### Example University\u3000B.Eng. Computer Science · 2011 – 2015");
     expect(lines(toMarkdown(r, "en"))).not.toContain("2011 – 2015");
   });
 });
@@ -153,7 +153,7 @@ describe("criterion 5: full Markdown snapshots of the two examples", () => {
       certificates: s.certificates.map((x) => x.text),
       skills: s.skills,
       languages: s.languages,
-      order: s.order,
+      order: s.order as SectionId[],
     };
   };
 
@@ -221,21 +221,21 @@ xiaoyu.wang@example.com · +65 9000 0001
 
 ## 工作经历
 
-### 高级用户运营　青禾生活 · 2021.07 – 至今
+### 高级用户运营\u3000青禾生活 · 2021.07 – 至今
 
 - 优化新人首单流程，与设计协作改版落地页，首单转化率从 6.2% 提升到 9.1%。
 - 策划 12 场新用户拉新活动，新增注册用户 18 万。
 - 搭建流失用户的短信和推送召回策略，30 天召回率提升 35%。
 - 每周用 SQL 和数据看板复盘，向产品提出 20 多条改进建议。
 
-### 运营助理　北岸科技 · 2019.07 – 2021.06
+### 运营助理\u3000北岸科技 · 2019.07 – 2021.06
 
 - 参与东南亚站点上线运营，负责英文活动页的文案和排期。
 - 完成 3 次 A/B 测试，验证优惠券面额对下单的影响。
 
 ## 教育背景
 
-### 示例财经大学　市场营销 管理学学士 · 2015 – 2019
+### 示例财经大学\u3000市场营销 管理学学士 · 2015 – 2019
 
 ## 专业技能
 
