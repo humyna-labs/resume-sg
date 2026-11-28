@@ -1277,6 +1277,75 @@ mark {
   background: var(--warn-weak);
   color: var(--warn);
 }
+.fcnt.match-evidence,
+.match-evidence .fmicon {
+  color: var(--ok);
+}
+.fcnt.match-partial,
+.match-partial .fmicon {
+  color: var(--partial);
+}
+.fcnt.match-missing,
+.match-missing .fmicon {
+  color: var(--warn);
+}
+.fcnt.match-evidence {
+  background: var(--ok-weak);
+}
+.fcnt.match-partial {
+  background: var(--partial-weak);
+}
+.fcnt.match-missing {
+  background: var(--warn-weak);
+}
+.fmreq.match-evidence,
+.ffind.match-evidence {
+  border-left: 4px solid var(--ok);
+}
+.fmreq.match-partial,
+.ffind.match-partial {
+  border-left: 4px solid var(--partial);
+}
+.fmreq.match-missing,
+.ffind.match-missing {
+  border-left: 4px solid var(--warn);
+}
+.fmreq {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  margin-top: 8px;
+}
+.fmstat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.fmicon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.fmicon svg {
+  width: 100%;
+  height: 100%;
+}
+.fmev mark {
+  background: var(--mark);
+  color: var(--text);
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.fmhead {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
 .ffind {
   min-width: 0;
   overflow-wrap: anywhere;

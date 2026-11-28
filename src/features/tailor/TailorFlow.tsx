@@ -379,6 +379,13 @@ export function TailorFlow() {
   const keyMissing = cfg.key.trim() === "";
   // Without a key, texts still equal to a sample case get that case's prepared result (no request).
   const sample = keyMissing ? matchingCase(original, jd) : null;
+  // An example result with no key shows the case's prepared analysis (through checkMatch), with no request.
+  const exampleCase = result && keyMissing && result.base.model === EXAMPLE_MODEL ? matchingCase(result.base.original, result.base.jd) : null;
+  const prepared = useMemo(() => {
+    if (!exampleCase) return null;
+    const { kept, dropped } = checkMatch(exampleCase.original, exampleCase.jd, exampleCase.match);
+    return { output: kept, dropped };
+  }, [exampleCase]);
   const ready = sample !== null || (resumeProblem === null && jdProblem === null && !keyMissing && cfg.modelOk);
   const running = phase === "running";
   const active = useMemo(() => activeRows(rows), [rows]);
@@ -537,7 +544,11 @@ export function TailorFlow() {
   }
 
   async function generateMatch() {
-    if (matchBusy.current || !result || cfg.key.trim() === "") return;
+    if (matchBusy.current || !result) return;
+    if (cfg.key.trim() === "") {
+      setMatchError("match.err.noKey");
+      return;
+    }
     matchBusy.current = true;
     setMatchError(null);
     setMatchRunning(true);
@@ -895,7 +906,7 @@ export function TailorFlow() {
             over={fit?.over ?? false}
             onPutBack={putBackLine}
             onAddName={addNameRow}
-            match={{ match: result.match, running: matchRunning, error: matchError, onGenerate: () => void generateMatch(), onCancel: () => setMatchAsking(true) }}
+            match={{ match: result.match ?? prepared, example: !result.match && prepared !== null, running: matchRunning, error: matchError, onGenerate: () => void generateMatch(), onCancel: () => setMatchAsking(true) }}
             onEditInput={() => jump(1)}
             onEditResult={(r) => {
               setEditing(r);

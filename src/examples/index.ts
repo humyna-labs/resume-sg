@@ -1,7 +1,7 @@
 // The two sample cases (brief v5.2, sample-cases.md): a base resume, a job description and the prepared result,
 // in the fact-check format (every `source` is an exact substring of `original`). Synthetic people only.
 import type { OutputLang, TailorMode } from "../ai/tailor.ts";
-import type { SourcedResume, TailorOutput } from "../ai/types.ts";
+import type { MatchOutput, SourcedResume, TailorOutput } from "../ai/types.ts";
 
 export interface SampleCase {
   id: string;
@@ -13,6 +13,8 @@ export interface SampleCase {
   mode: TailorMode;
   lang: OutputLang;
   output: TailorOutput;
+  /** The prepared match analysis (resume-sg#76); every quote is verbatim from `jd` and `original`. */
+  match: MatchOutput;
 }
 
 /** The `model` stored with a prepared result: it marks the result as an example, also after a reload. */
@@ -307,6 +309,96 @@ function output2(): TailorOutput {
   };
 }
 
+function match1(): MatchOutput {
+  const E = {
+    years: "Backend engineer with 9 years of experience in fintech",
+    settle: "Redesigned the settlement service; end-of-day batch time went from 4 hours to 35 minutes.",
+    kafka: "Moved 14 services from a monolith to Kafka events with zero downtime.",
+    tests: "Introduced contract tests and canary releases; production incidents fell 40% year on year.",
+    mentor: "Mentored 5 engineers; two were promoted to senior.",
+  };
+  const J = {
+    years: "6+ years building backend services in Java or Kotlin",
+    pay: "Experience with payment, settlement or ledger systems",
+    kafka: "Event-driven architecture with Kafka",
+    tests: "testing strategy, safe releases",
+    obs: "observability",
+    mentor: "Mentoring other engineers",
+  };
+  return {
+    requirements: [
+      { jdQuote: J.years, status: "evidence", evidenceQuote: E.years, note: "Nine years in fintech backend work; the skills line lists Java and Kotlin." },
+      { jdQuote: J.pay, status: "evidence", evidenceQuote: E.settle, note: "You redesigned a settlement service. Ledgers are not mentioned." },
+      { jdQuote: J.kafka, status: "evidence", evidenceQuote: E.kafka, note: "A Kafka migration of 14 services with zero downtime." },
+      { jdQuote: J.tests, status: "partial", evidenceQuote: E.tests, note: "Contract tests and canary releases are there; an overall testing strategy is not described." },
+      { jdQuote: J.obs, status: "missing", note: "Monitoring, tracing and alerting do not appear in the resume." },
+      { jdQuote: J.mentor, status: "evidence", evidenceQuote: E.mentor, note: "Five engineers mentored, two promoted." },
+    ],
+    strengths: [
+      { jdQuote: J.pay, status: "evidence", evidenceQuote: E.settle, note: "Direct settlement experience with a measured result.", howToTell: "Tell the settlement redesign as a story: the problem, what you changed, 4 hours down to 35 minutes." },
+      { jdQuote: J.kafka, status: "evidence", evidenceQuote: E.kafka, note: "A zero-downtime move to events.", howToTell: "Explain how you kept the services running during the migration." },
+      { jdQuote: J.mentor, status: "evidence", evidenceQuote: E.mentor, note: "Mentoring with a visible outcome.", howToTell: "Give one example of how you helped an engineer reach senior." },
+    ],
+    gaps: [
+      { jdQuote: J.obs, howToAddress: "Say plainly that observability is not on your resume. If you have used dashboards or alerts at work, add it to the resume; if not, describe how you would learn the team's tools." },
+      { jdQuote: J.tests, howToAddress: "Describe how contract tests and canary releases fit together, and what you would add for a testing strategy." },
+    ],
+    interviewQuestions: [
+      { question: "Tell us about the settlement redesign.", starPoints: ["Situation: the end-of-day batch took 4 hours.", "Action: what you changed in the service.", "Result: 35 minutes."] },
+      { question: "How did you move 14 services to Kafka events without downtime?", starPoints: ["Situation: a monolith with 14 services to move.", "Action: the order and the checks you used.", "Result: zero downtime."] },
+      { question: "How do canary releases and contract tests reduce incidents?", starPoints: ["Situation: production incidents were frequent.", "Action: contract tests and canary releases.", "Result: incidents fell 40%."] },
+      { question: "How would you handle observability on a new payments service?", starPoints: ["Situation: a new service with no dashboards.", "Action: what you would measure first.", "Result: how you would know it is healthy."] },
+      { question: "Describe how you mentor an engineer.", starPoints: ["Situation: a junior engineer on your team.", "Action: how you gave feedback.", "Result: the promotion."] },
+    ],
+    questionsToAsk: ["How does the payments platform team decide what to build next?", "What does on-call look like for the services you would own?"],
+  };
+}
+
+function match2(): MatchOutput {
+  const E = {
+    first: "优化新人首单流程，和设计一起改版落地页，首单转化率从 6.2% 提升到 9.1%。",
+    recall: "搭建流失用户的短信和推送召回策略，30 天召回率提升 35%。",
+    sql: "每周用 SQL 和数据看板做复盘，给产品提了 20 多条改进建议。",
+    ab: "做过 3 次 A/B 测试，测试优惠券面额对下单的影响。",
+    sea: "参与东南亚站点的上线运营，负责英文活动页的文案和排期。",
+  };
+  const J = {
+    xb: "跨境电商",
+    first: "负责新用户增长和首单转化",
+    recall: "策划拉新和召回活动，并做复盘",
+    sql: "用数据分析定位转化问题，会用 SQL",
+    ab: "有 A/B 测试经验",
+    sea: "有跨境或海外市场经验优先",
+  };
+  return {
+    requirements: [
+      { jdQuote: J.xb, status: "missing", note: "原简历没有写在跨境电商平台工作的经历。" },
+      { jdQuote: J.first, status: "evidence", evidenceQuote: E.first, note: "首单转化率从 6.2% 提升到 9.1%，是直接的成果。" },
+      { jdQuote: J.recall, status: "evidence", evidenceQuote: E.recall, note: "有召回策略和 30 天召回率的结果。" },
+      { jdQuote: J.sql, status: "evidence", evidenceQuote: E.sql, note: "每周用 SQL 做复盘，并给产品提了建议。" },
+      { jdQuote: J.ab, status: "evidence", evidenceQuote: E.ab, note: "做过 3 次优惠券面额的 A/B 测试。" },
+      { jdQuote: J.sea, status: "partial", evidenceQuote: E.sea, note: "有东南亚站点的上线运营，但主要是文案和排期。" },
+    ],
+    strengths: [
+      { jdQuote: J.first, status: "evidence", evidenceQuote: E.first, note: "首单转化是这个岗位的核心指标。", howToTell: "先讲改版前的问题，再讲你和设计怎么改，最后讲 6.2% 到 9.1%。" },
+      { jdQuote: J.recall, status: "evidence", evidenceQuote: E.recall, note: "拉新之外还做过召回。", howToTell: "说明短信和推送各自负责什么，以及怎么看 30 天召回率。" },
+      { jdQuote: J.sql, status: "evidence", evidenceQuote: E.sql, note: "数据复盘成了固定动作。", howToTell: "举一条你提给产品的改进建议，以及后来的结果。" },
+    ],
+    gaps: [
+      { jdQuote: J.xb, howToAddress: "如实说明没有在跨境电商平台工作过；把东南亚站点的运营经历讲具体，并说明你会怎样补上跨境的环节。" },
+      { jdQuote: J.sea, howToAddress: "说清你在东南亚站点负责的部分（英文活动页文案和排期），不要夸大成整个站点的增长。" },
+    ],
+    interviewQuestions: [
+      { question: "介绍一下你把首单转化率从 6.2% 提升到 9.1% 的过程。", starPoints: ["情境：新人首单流程转化偏低。", "行动：和设计一起改版落地页。", "结果：首单转化率提升到 9.1%。"] },
+      { question: "你的召回策略是怎么设计的？", starPoints: ["情境：流失用户越来越多。", "行动：搭建短信和推送召回。", "结果：30 天召回率提升 35%。"] },
+      { question: "讲讲你做过的 A/B 测试。", starPoints: ["情境：要确定优惠券面额。", "行动：设计 3 次测试。", "结果：看对下单的影响。"] },
+      { question: "你怎么用 SQL 定位转化问题？", starPoints: ["情境：每周复盘。", "行动：用 SQL 和数据看板拆解。", "结果：给产品提出 20 多条建议。"] },
+      { question: "没有跨境电商经验，你打算怎么上手？", starPoints: ["情境：新岗位面向海外市场。", "行动：借助东南亚站点的经验。", "结果：说明学习计划。"] },
+    ],
+    questionsToAsk: ["这个岗位第一个季度最重要的增长目标是什么？", "团队现在怎么做 A/B 测试和复盘？"],
+  };
+}
+
 export const SAMPLE_CASES: SampleCase[] = [
   {
     id: "backend-en",
@@ -317,6 +409,7 @@ export const SAMPLE_CASES: SampleCase[] = [
     mode: "balanced",
     lang: "en",
     output: output1(),
+    match: match1(),
   },
   {
     id: "growth-zh",
@@ -327,6 +420,7 @@ export const SAMPLE_CASES: SampleCase[] = [
     mode: "results-first",
     lang: "zh",
     output: output2(),
+    match: match2(),
   },
 ];
 
