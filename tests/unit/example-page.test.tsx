@@ -60,7 +60,7 @@ const T = {
 const CASE = [
   {
     label: LABEL1,
-    sample: "1",
+    sample: "backend-en",
     marks: ["Java", "Kotlin", "payment", "settlement", "Kafka", "idempotent", "reliability", "mentoring", "AWS", "Kubernetes"],
     chips: { en: [/balanced/i, /english/i], zh: [/均衡/, /英文|English/] },
     name: "Jamie Lin",
@@ -70,7 +70,7 @@ const CASE = [
   },
   {
     label: LABEL2,
-    sample: "2",
+    sample: "growth-zh",
     marks: ["用户增长", "首单转化", "拉新", "召回", "A/B 测试", "SQL", "跨境", "英语"],
     chips: { en: [/results-first/i, /chinese|中文/i], zh: [/突出成果/, /中文/] },
     name: "王小雨",
