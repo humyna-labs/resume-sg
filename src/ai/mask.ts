@@ -24,7 +24,13 @@ export interface MaskResult {
   /** counts[row][input]: the places replaced. */
   counts: number[][];
   rows: MaskRow[];
+  /** token -> the distinct texts it replaced in the inputs (they differ only by case). */
+  variants?: Record<string, string[]>;
+  /** The inputs as given, so a restored quote can be checked against them. */
+  originals?: string[];
 }
+
+type Restorable = Pick<MaskResult, "map"> & Partial<Pick<MaskResult, "variants" | "originals">>;
 
 /** An input already holds something that looks like a token: nothing is sent. */
 export class MaskInputError extends Error {
@@ -88,6 +94,7 @@ export function maskInputs(texts: string[], rows: MaskRow[]): MaskResult {
     .filter((i) => trimmed(rows[i] as MaskRow) !== "")
     .sort((a, b) => trimmed(rows[b] as MaskRow).length - trimmed(rows[a] as MaskRow).length || a - b);
   const counts = rows.map(() => texts.map(() => 0));
+  const variants: Record<string, string[]> = {};
   const masked = texts.map((text, ti) => {
     const taken: { start: number; end: number; row: number }[] = [];
     for (const ri of order) {
@@ -96,6 +103,8 @@ export function maskInputs(texts: string[], rows: MaskRow[]): MaskResult {
         const end = start + m[0].length;
         if (taken.some((x) => start < x.end && end > x.start)) continue;
         taken.push({ start, end, row: ri });
+        const seen = (variants[tokens[ri] as string] ??= []);
+        if (!seen.includes(m[0])) seen.push(m[0]);
       }
     }
     taken.sort((a, b) => a.start - b.start);
@@ -108,7 +117,31 @@ export function maskInputs(texts: string[], rows: MaskRow[]): MaskResult {
     }
     return out + text.slice(at);
   });
-  return { texts: masked, tokens, map, counts, rows };
+  return { texts: masked, tokens, map, counts, rows, variants, originals: [...texts] };
+}
+
+/** A quote gets the text the original holds: the variant of each token that makes the whole quote a substring of an input. */
+function restoreQuote(v: string, masked: Restorable): string {
+  const parts = v.split(/(\[\[(?:PERSON|COMPANY|SCHOOL|OTHER)_\d+\]\])/);
+  const options = parts.map((p, i): string[] => {
+    if (i % 2 === 0) return [p];
+    const row = masked.map[p];
+    if (!row) return [p];
+    const vs = masked.variants?.[p];
+    return vs && vs.length > 0 ? vs : [trimmed(row)];
+  });
+  const originals = masked.originals;
+  let budget = 256;
+  const search = (i: number, acc: string): string | null => {
+    if (i === options.length) return !originals || originals.some((o) => o.includes(acc)) ? acc : null;
+    for (const o of options[i] as string[]) {
+      if (budget-- <= 0) return null;
+      const r = search(i + 1, acc + o);
+      if (r !== null) return r;
+    }
+    return null;
+  };
+  return search(0, "") ?? options.map((o) => o[0]).join("");
 }
 
 const QUOTE_KEYS = new Set(["source", "jdQuote", "evidenceQuote"]);
@@ -118,7 +151,7 @@ const QUOTE_KEYS = new Set(["source", "jdQuote", "evidenceQuote"]);
  * "show as" when set, otherwise "as written". A token-like string that was not sent, written exactly, is a problem.
  * Problem lines are "path: message" and never hold model text. The input is not changed.
  */
-export function unmaskOutput(output: unknown, masked: Pick<MaskResult, "map">): { output: unknown; problems: string[] } {
+export function unmaskOutput(output: unknown, masked: Restorable): { output: unknown; problems: string[] } {
   const problems: string[] = [];
   const visit = (v: unknown, path: string, asWritten: boolean): unknown => {
     if (typeof v === "string") {
@@ -128,10 +161,11 @@ export function unmaskOutput(output: unknown, masked: Pick<MaskResult, "map">): 
           break;
         }
       }
+      if (asWritten) return restoreQuote(v, masked);
       return v.replace(EXACT, (tok) => {
         const row = masked.map[tok];
         if (!row) return tok;
-        return asWritten ? row.written : row.showAs !== undefined && row.showAs !== "" ? row.showAs : row.written;
+        return row.showAs !== undefined && row.showAs !== "" ? row.showAs : (masked.variants?.[tok]?.[0] ?? trimmed(row));
       });
     }
     if (Array.isArray(v)) return v.map((x, i) => visit(x, `${path}[${i}]`, asWritten));
