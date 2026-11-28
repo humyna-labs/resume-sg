@@ -3,6 +3,8 @@
 // The API key is never stored here: saveSession throws if any string value equals the current key.
 import type { OutputLang, TailorMode } from "../ai/tailor.ts";
 import { matchProblems } from "../ai/match.ts";
+import { MAX_ROWS } from "../ai/mask.ts";
+import type { MaskRow } from "../ai/mask.ts";
 import type { Decision, MatchOutput, TailorOutput } from "../ai/types.ts";
 import { clearKey, getKey } from "../security/keyStore.ts";
 
@@ -29,6 +31,8 @@ export interface Session {
   options: { template: string; lang: OutputLang; mode: TailorMode; model: string };
   step: SessionStep;
   result?: SessionResult;
+  /** The name-mask rows (resume-sg#49), kept under the same rules as the resume text. */
+  maskRows?: MaskRow[];
   pending?: true;
 }
 
@@ -62,6 +66,21 @@ function validResult(r: unknown): boolean {
   return isObj(b) && isStr(b.original) && isStr(b.jd) && (b.lang === "en" || b.lang === "zh") && MODES.includes(b.mode as string) && isStr(b.model);
 }
 
+function validRows(v: unknown): boolean {
+  return (
+    isArr(v) &&
+    v.length <= MAX_ROWS &&
+    v.every(
+      (r) =>
+        isObj(r) &&
+        ["person", "company", "school", "other"].includes(r.type as string) &&
+        isStr(r.written) &&
+        (r.showAs === undefined || isStr(r.showAs)) &&
+        Object.keys(r).every((k) => k === "type" || k === "written" || k === "showAs"),
+    )
+  );
+}
+
 function validSession(s: unknown): s is Session {
   if (!isObj(s) || s.version !== 1 || typeof s.savedAt !== "number") return false;
   if (!isStr(s.original) || !isStr(s.jd)) return false;
@@ -70,6 +89,7 @@ function validSession(s: unknown): s is Session {
   if ((o.lang !== "en" && o.lang !== "zh") || !MODES.includes(o.mode as string)) return false;
   if (![1, 2, 3, 4, 5].includes(s.step as number)) return false;
   if (s.result !== undefined && !validResult(s.result)) return false;
+  if (s.maskRows !== undefined && !validRows(s.maskRows)) return false;
   return s.pending === undefined || s.pending === true;
 }
 

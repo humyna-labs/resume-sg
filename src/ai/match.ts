@@ -1,6 +1,8 @@
 // The match analysis call: request builder, hand-written validator, pure quote check, one retry.
 import { callAnthropic } from "./anthropic.ts";
 import { fenceInputs, retryText } from "./fence.ts";
+import { MaskInputError, hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
+import type { MaskResult, MaskRow } from "./mask.ts";
 import promptRaw from "./prompts/match.txt?raw";
 import { TailorCutOffError, TailorInvalidError, problemPaths } from "./tailor.ts";
 import type { OutputLang } from "./tailor.ts";
@@ -12,18 +14,27 @@ export interface MatchInput {
   original: string;
   jd: string;
   lang: OutputLang;
+  /** The names to hide (brief v7.1). Masking happens here, before the fence. */
+  rows?: MaskRow[];
 }
 
-export function buildMatchRequest(input: MatchInput): { system: string; user: string } {
+function prepareMatch(input: MatchInput): { system: string; user: string; masked: MaskResult } {
+  if (hasTokenLike(input.original) || hasTokenLike(input.jd)) throw new MaskInputError();
+  const masked = maskInputs([input.original, input.jd], input.rows ?? []);
   const { user, tags } = fenceInputs([
-    { name: "original_resume", label: "Original resume", text: input.original },
-    { name: "job_description", label: "Job description", text: input.jd },
+    { name: "original_resume", label: "Original resume", text: masked.texts[0] ?? "" },
+    { name: "job_description", label: "Job description", text: masked.texts[1] ?? "" },
   ]);
   const system = promptRaw
     .trim()
     .replace("{{LANGUAGE}}", () => LANGUAGE_NAME[input.lang])
     .replace("{{ORIGINAL_TAG}}", () => tags["original_resume"] ?? "")
     .replace("{{JD_TAG}}", () => tags["job_description"] ?? "");
+  return { system, user, masked };
+}
+
+export function buildMatchRequest(input: MatchInput): { system: string; user: string } {
+  const { system, user } = prepareMatch(input);
   return { system, user };
 }
 
@@ -157,21 +168,26 @@ const MAX_TOKENS = 16000;
 
 /** One AI call; on a normal end with invalid output one retry with the problems appended; a cut-off answer is not retried. */
 export async function runMatch(run: MatchRun): Promise<MatchOutput> {
-  const { system, user } = buildMatchRequest(run);
+  const { system, user, masked } = prepareMatch(run);
+  const restored = (text: string): MatchOutput => {
+    const { output, problems } = unmaskOutput(parseMatchOutput(text), masked);
+    if (problems.length > 0) throw new Error(problems.join("\n"));
+    return output;
+  };
   const call = (content: string) =>
     callAnthropic({ key: run.key, model: run.model, system, user: content, maxTokens: MAX_TOKENS, ...(run.signal ? { signal: run.signal } : {}) });
   const first = await call(user);
   if (first.stopReason === "max_tokens") throw new TailorCutOffError(first.outputTokens);
   let problems: string;
   try {
-    return parseMatchOutput(first.text);
+    return restored(first.text);
   } catch (e) {
     problems = e instanceof Error ? e.message : "invalid output";
   }
   const second = await call(`${user}\n\n${retryText(problemPaths(problems))}`);
   if (second.stopReason === "max_tokens") throw new TailorCutOffError(second.outputTokens);
   try {
-    return parseMatchOutput(second.text);
+    return restored(second.text);
   } catch (e) {
     throw new TailorInvalidError(problemPaths(e instanceof Error ? e.message : ""), second.outputTokens);
   }

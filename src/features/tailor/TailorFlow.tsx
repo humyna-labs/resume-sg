@@ -4,6 +4,8 @@ import { AiConsentLine } from "../../app/AiConsentLine.tsx";
 import { AiError } from "../../ai/anthropic.ts";
 import { detectLang, factCheck, unresolvedCount } from "../../ai/factCheck.ts";
 import { checkMatch, runMatch } from "../../ai/match.ts";
+import { MaskInputError, hasTokenLike, maskInputs } from "../../ai/mask.ts";
+import type { MaskRow } from "../../ai/mask.ts";
 import { TailorCutOffError, TailorInvalidError, runTailor } from "../../ai/tailor.ts";
 import type { OutputLang, TailorMode } from "../../ai/tailor.ts";
 import { DEFAULT_MODEL, MODEL_CHOICES } from "../../ai/settings.ts";
@@ -24,6 +26,7 @@ import { computeFit } from "./fit.tsx";
 import type { Fit } from "./fit.tsx";
 import { KeyArea } from "./KeyArea.tsx";
 import type { MatchState } from "./MatchPanel.tsx";
+import { MaskPanel, MaskSentModal, maskTotals } from "./MaskPanel.tsx";
 import { MODE_KEY, ResultView, TPL_KEY } from "./ResultView.tsx";
 import type { ResultSnapshot } from "./ResultView.tsx";
 
@@ -53,12 +56,12 @@ interface ResultState {
 
 type TFn = ReturnType<typeof useT>;
 
-function buildResult(output: TailorOutput, base: ResultBase, generatedAt: number, t: TFn): ResultState {
+function buildResult(output: TailorOutput, base: ResultBase, generatedAt: number, t: TFn, maskRows: MaskRow[]): ResultState {
   const known = MODEL_CHOICES.find((m) => m.value === base.model);
   const modelName = known ? t(known.labelKey).replace(/\s*[（(].*$/, "") : base.model;
   return {
     output,
-    findings: factCheck(base.original, output, { outputLang: base.lang }),
+    findings: factCheck(base.original, output, { outputLang: base.lang, maskRows }),
     original: base.original,
     lang: base.lang,
     snapshot: { originalLen: base.original.length, jdLen: base.jd.length, lang: base.lang, mode: base.mode, modelName },
@@ -75,11 +78,12 @@ interface Boot {
   result: ResultState | null;
   decisions: Record<string, Decision>;
   fit: Fit | null;
+  maskRows: MaskRow[];
 }
 
 /** What the page starts from: the session of this tab, or empty. A request cut off by a reload is not resumed. */
 function boot(uiLang: OutputLang, t: TFn): Boot {
-  const empty: Boot = { wizard: initialWizard(uiLang), model: DEFAULT_MODEL, interrupted: false, result: null, decisions: {}, fit: null };
+  const empty: Boot = { wizard: initialWizard(uiLang), model: DEFAULT_MODEL, interrupted: false, result: null, decisions: {}, fit: null, maskRows: [] };
   const s = loadSession();
   if (s === null) return empty;
   try {
@@ -90,7 +94,7 @@ function boot(uiLang: OutputLang, t: TFn): Boot {
     let fit: Fit | null = null;
     if (s.result) {
       const base = s.result.base ?? { original: s.original, jd: s.jd, lang: o.lang, mode: o.mode, model: o.model };
-      result = { ...buildResult(s.result.output, base, s.result.generatedAt, t), match: s.result.match ?? null };
+      result = { ...buildResult(s.result.output, base, s.result.generatedAt, t, s.maskRows ?? []), match: s.result.match ?? null };
       fit = computeFit(result.output, result.findings, s.result.decisions, [], result.original, t("flow.addedHeading"), tpl, result.lang);
     }
     const step: Step = s.step === 5 && (interrupted || result === null) ? 4 : s.step;
@@ -101,6 +105,7 @@ function boot(uiLang: OutputLang, t: TFn): Boot {
       result,
       decisions: s.result?.decisions ?? {},
       fit,
+      maskRows: s.maskRows ?? [],
     };
   } catch {
     clearSession();
@@ -344,6 +349,10 @@ export function TailorFlow() {
   const [decisions, setDecisions] = useState<Record<string, Decision>>(start.decisions);
   const [putBack, setPutBack] = useState<string[]>([]);
   const [fit, setFit] = useState<Fit | null>(start.fit);
+  const [maskRows, setMaskRows] = useState<MaskRow[]>(start.maskRows);
+  const [maskOpen, setMaskOpen] = useState(false);
+  const [maskSee, setMaskSee] = useState(false);
+  const [maskInputError, setMaskInputError] = useState(false);
   const saveNow = useRef<(() => void) | null>(null);
   const [editing, setEditing] = useState<Resume | null>(null);
   const busy = useRef(false);
@@ -389,12 +398,13 @@ export function TailorFlow() {
     const run = () => {
       saveNow.current = null;
       const pristine =
-        original === "" && jd === "" && result === null && step === 1 && tpl === DEFAULT_TEMPLATE && mode === "balanced" && cfg.model === DEFAULT_MODEL;
+        original === "" && jd === "" && result === null && maskRows.length === 0 && step === 1 && tpl === DEFAULT_TEMPLATE && mode === "balanced" && cfg.model === DEFAULT_MODEL;
       if (pristine) {
         clearSession();
         return;
       }
       const s: Session = { version: 1, savedAt: Date.now(), original, jd, options: { template: tpl, lang: outLang, mode, model: cfg.model }, step };
+      if (maskRows.length > 0) s.maskRows = maskRows;
       if (result) s.result = { output: result.output, decisions, generatedAt: result.generatedAt, base: result.base, ...(result.match ? { match: result.match } : {}) };
       if (running) s.pending = true;
       try {
@@ -406,7 +416,7 @@ export function TailorFlow() {
     saveNow.current = run;
     const id = setTimeout(run, SAVE_DELAY_MS);
     return () => clearTimeout(id);
-  }, [original, jd, tpl, outLang, mode, cfg.model, step, result, decisions, running]);
+  }, [original, jd, tpl, outLang, mode, cfg.model, step, result, decisions, running, maskRows]);
   useEffect(() => {
     const flush = () => saveNow.current?.();
     window.addEventListener("pagehide", flush);
@@ -424,7 +434,13 @@ export function TailorFlow() {
 
   async function generate() {
     if (busy.current || !ready) return;
+    if (hasTokenLike(original) || hasTokenLike(jd)) {
+      setMaskInputError(true);
+      return;
+    }
     busy.current = true;
+    setMaskInputError(false);
+    setMaskOpen(false);
     setError(null);
     setDetails(null);
     setChars(0);
@@ -436,11 +452,11 @@ export function TailorFlow() {
     go(5);
     const c = new AbortController();
     ctl.current = c;
-    const run = { key: cfg.key, model: cfg.model, original, jd, lang: outLang, mode, signal: c.signal, onText: setChars };
+    const run = { key: cfg.key, model: cfg.model, original, jd, lang: outLang, mode, rows: maskRows, signal: c.signal, onText: setChars };
     try {
       const output = await runTailor(run);
       if (c.signal.aborted) return;
-      const res = buildResult(output, { original, jd, lang: outLang, mode, model: cfg.model }, nowMs(), t);
+      const res = buildResult(output, { original, jd, lang: outLang, mode, model: cfg.model }, nowMs(), t, maskRows);
       setFit(refit(res, {}, [], tpl));
       setResult(res);
       setDecisions({});
@@ -454,6 +470,8 @@ export function TailorFlow() {
       } else if (e instanceof TailorInvalidError) {
         setError("flow.err.unreadable");
         setDetails({ cause: e.paths.join(", "), tokens: e.outputTokens });
+      } else if (e instanceof MaskInputError) {
+        setMaskInputError(true);
       } else {
         setError(`ai.msg.${e instanceof AiError ? e.kind : "network"}` as StrKey);
       }
@@ -484,7 +502,7 @@ export function TailorFlow() {
     matchCtl.current = c;
     const { original: orig, jd: jdText } = result.base;
     try {
-      const output = await runMatch({ key: cfg.key, model: result.base.model, original: orig, jd: jdText, lang: result.lang, signal: c.signal });
+      const output = await runMatch({ key: cfg.key, model: result.base.model, original: orig, jd: jdText, lang: result.lang, rows: maskRows, signal: c.signal });
       if (c.signal.aborted) return;
       const { kept, dropped } = checkMatch(orig, jdText, output);
       setResult((r) => (r ? { ...r, match: { output: kept, dropped } } : r));
@@ -492,6 +510,7 @@ export function TailorFlow() {
       if (c.signal.aborted) return;
       if (e instanceof TailorCutOffError) setMatchError("flow.err.cutoff");
       else if (e instanceof TailorInvalidError) setMatchError("flow.err.unreadable");
+      else if (e instanceof MaskInputError) setMatchError("mask.inputError");
       else setMatchError(`ai.msg.${e instanceof AiError ? e.kind : "network"}` as StrKey);
     } finally {
       if (matchCtl.current === c) {
@@ -534,6 +553,10 @@ export function TailorFlow() {
     setPutBack([]);
     setFit(null);
     setEditing(null);
+    setMaskRows([]);
+    setMaskOpen(false);
+    setMaskSee(false);
+    setMaskInputError(false);
     setAskKey(includeKey ? false : isRemembered());
   }
 
@@ -567,6 +590,13 @@ export function TailorFlow() {
   }
 
   const shown = fit?.shown ?? null;
+
+  /** "Add to the name table" on a result card: back to step 4 with the table open and a new row. */
+  function addNameRow(type: "company" | "school", showAs: string) {
+    setMaskRows((rows) => [...rows, { type, written: "", showAs }]);
+    setMaskOpen(true);
+    jump(4);
+  }
 
   if (phase === "editing" && editing) {
     return (
@@ -695,6 +725,7 @@ export function TailorFlow() {
   } else if (step === 4) {
     ok = ready;
     hints = keyMissing ? [hint("key", t("flow.hint.key"))] : [];
+    const maskStats = maskTotals(maskInputs([original, jd], maskRows));
     const firstLine = jd.split("\n").find((l) => l.trim() !== "") ?? "";
     const row = (k: string, label: string, value: ReactNode, to: Step) => (
       <div className="wz-row" data-row={k}>
@@ -710,8 +741,23 @@ export function TailorFlow() {
         <div className="wz-sum" data-testid="step4-summary">
           {row("resume", t("wz.sum.resume"), t("wz.sum.len").replace("{n}", fmt(original.length)), 1)}
           {row("jd", t("wz.sum.jd"), <><span className="wz-clip">{firstLine}</span> <span className="wz-len">({t("wz.sum.len").replace("{n}", fmt(jd.length))})</span></>, 2)}
+          {maskRows.length > 0 ? (
+            <div className="wz-row" data-row="mask">
+              <span>{t("mask.sum.label")}</span>
+              <b className="wz-val">{t("mask.sum.value").replace("{n}", String(maskStats.names)).replace("{m}", String(maskStats.places))}</b>
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMaskOpen(true)}>
+                {t("wz.edit")}
+              </button>
+            </div>
+          ) : null}
           {row("options", t("wz.sum.options"), `${t(TPL_KEY[tpl])} · ${outLang === "zh" ? t("tpl.chinese") : t("tpl.english")} · ${t(MODE_KEY[mode])}`, 3)}
         </div>
+        <MaskPanel rows={maskRows} onRows={setMaskRows} open={maskOpen} onOpen={setMaskOpen} original={original} jd={jd} onSee={() => setMaskSee(true)} />
+        {maskInputError ? (
+          <p className="field-error" role="alert" data-testid="mask-input-error">
+            {t("mask.inputError")}
+          </p>
+        ) : null}
         <KeyArea cfg={cfg} onDeleteAll={() => clearEverything(true)} />
         {interrupted ? (
           <p className="fnote" role="status" data-testid="interrupted">
@@ -767,6 +813,7 @@ export function TailorFlow() {
             over={fit?.over ?? false}
             onPutBack={putBackLine}
             match={{ match: result.match, running: matchRunning, error: matchError, onGenerate: () => void generateMatch(), onCancel: () => setMatchAsking(true) }}
+            onAddName={addNameRow}
             onEditInput={() => jump(1)}
             onEditResult={(r) => {
               setEditing(r);
@@ -816,6 +863,7 @@ export function TailorFlow() {
           {t("wz.clearAll")}
         </button>
       </p>
+      {maskSee ? <MaskSentModal original={original} jd={jd} rows={maskRows} onClose={() => setMaskSee(false)} /> : null}
       {askKey ? (
         <KeyDialog
           onKeep={() => setAskKey(false)}

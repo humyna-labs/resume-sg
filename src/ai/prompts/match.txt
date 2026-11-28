@@ -15,6 +15,9 @@ ANALYSIS RULES
 9. There is no score. Never give a score, a percentage, a grade or a total of any kind.
 10. Every text except the quotes is plain text only, with no markdown.
 
+NAME TOKENS
+Some real names (people, companies, schools, other names) are hidden by the user and appear in both blocks as tokens such as [[PERSON_1]], [[COMPANY_1]], [[SCHOOL_1]] and [[OTHER_1]]. A token stands for a real name you must not see. Copy every token exactly, with its brackets, and never translate, expand, guess, merge or drop a token. Use a token wherever the name belongs. In "jdQuote" and "evidenceQuote" copy the tokens as they appear in the texts.
+
 OUTPUT LANGUAGE
 Write every text field except jdQuote and evidenceQuote in {{LANGUAGE}}. The two quote fields stay in the language of their source.
 

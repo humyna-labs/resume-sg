@@ -86,6 +86,7 @@ const KIND_KEY: Record<Finding["kind"], StrKey> = {
   basics: "flow.f.basics",
   item: "flow.f.item",
   coverage: "flow.f.coverage",
+  name: "flow.f.nameAi",
 };
 
 function FindingRow({
@@ -93,7 +94,9 @@ function FindingRow({
   decision,
   out,
   onDecide,
+  onAddName,
 }: {
+  onAddName: (type: "company" | "school", name: string) => void;
   f: Finding;
   decision: Decision | undefined;
   out: TailorOutput;
@@ -103,14 +106,21 @@ function FindingRow({
   const red = f.level === "red";
   const addable = !red && f.kind === "coverage";
   const nameNote = !red && f.kind === "basics";
+  const aiName = !red && f.kind === "name";
   const elsewhere = !red && (f.kind === "date" || f.kind === "number");
   const removable = red || elsewhere || f.kind === "item";
   const status: StrKey | null = decision === "removed" ? "flow.status.removed" : decision === "kept" ? "flow.status.kept" : decision === "added" ? "flow.status.added" : null;
   return (
     <div className={`ffind ${red ? "red" : "amber"}${status ? " done" : ""}`} data-finding-id={f.id}>
       <div className="fq">
-        {t(nameNote ? "flow.f.name" : elsewhere ? "flow.f.elsewhere" : KIND_KEY[f.kind])}
-        <mark>{f.value}</mark>
+        {aiName ? (
+          t("flow.f.nameAi").replace("{name}", f.value)
+        ) : (
+          <>
+            {t(nameNote ? "flow.f.name" : elsewhere ? "flow.f.elsewhere" : KIND_KEY[f.kind])}
+            <mark>{f.value}</mark>
+          </>
+        )}
       </div>
       <div className="fsmall">
         {t("flow.where")}
@@ -130,6 +140,12 @@ function FindingRow({
           </button>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => onDecide(f.id, "kept")}>
             {t(red ? "flow.keep" : "flow.keepOk")}
+          </button>
+        </div>
+      ) : aiName ? (
+        <div className="facts">
+          <button type="button" className="btn btn-sm btn-secondary" onClick={() => onAddName(f.where.endsWith(".school") ? "school" : "company", f.value)}>
+            {t("flow.addName")}
           </button>
         </div>
       ) : nameNote ? (
@@ -204,6 +220,7 @@ export interface ResultProps {
   /** Still over two pages after nothing more could move. */
   over: boolean;
   onPutBack: (source: string) => void;
+  onAddName: (type: "company" | "school", name: string) => void;
   match: MatchPanelProps;
 }
 
@@ -223,7 +240,7 @@ export function ResultView(p: ResultProps) {
     { id: "notIncluded", label: "flow.tab.notIncluded", count: p.shown.notIncluded.length, good: true },
     { id: "match", label: "flow.tab.match", count: null, good: true },
   ];
-  const row = (f: Finding) => <FindingRow key={f.id} f={f} decision={p.decisions[f.id]} out={p.output} onDecide={p.onDecide} />;
+  const row = (f: Finding) => <FindingRow key={f.id} f={f} decision={p.decisions[f.id]} out={p.output} onDecide={p.onDecide} onAddName={p.onAddName} />;
   const modelLine = [
     `${t("flow.sum.resume")} ${fmt(p.snapshot.originalLen)} ${t("flow.chars")}`,
     `${t("flow.sum.jd")} ${fmt(p.snapshot.jdLen)} ${t("flow.chars")}`,

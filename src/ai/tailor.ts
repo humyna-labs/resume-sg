@@ -1,6 +1,8 @@
 // The tailor call: request builder, hand-written validator of the model output, and one automatic retry.
 import { callAnthropic } from "./anthropic.ts";
 import { fenceInputs, retryText } from "./fence.ts";
+import { MaskInputError, hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
+import type { MaskResult, MaskRow } from "./mask.ts";
 import { cleanText } from "./markdown.ts";
 import promptRaw from "./prompts/tailor.txt?raw";
 import type { TailorOutput } from "./types.ts";
@@ -28,18 +30,27 @@ export interface TailorInput {
   jd: string;
   lang: OutputLang;
   mode: TailorMode;
+  /** The names to hide (brief v7.1). Masking happens here, before the fence. */
+  rows?: MaskRow[];
 }
 
-export function buildTailorRequest(input: TailorInput): { system: string; user: string } {
+function prepareTailor(input: TailorInput): { system: string; user: string; masked: MaskResult } {
+  if (hasTokenLike(input.original) || hasTokenLike(input.jd)) throw new MaskInputError();
+  const masked = maskInputs([input.original, input.jd], input.rows ?? []);
   const { user, tags } = fenceInputs([
-    { name: "original_resume", label: "Original resume", text: input.original },
-    { name: "job_description", label: "Job description", text: input.jd },
+    { name: "original_resume", label: "Original resume", text: masked.texts[0] ?? "" },
+    { name: "job_description", label: "Job description", text: masked.texts[1] ?? "" },
   ]);
   const system = BODY.trim()
     .replace("{{MODE}}", () => MODE_TEXT.get(input.mode) ?? MODE_TEXT.get("balanced") ?? "")
     .replace("{{LANGUAGE}}", () => LANGUAGE_NAME[input.lang])
     .replace("{{ORIGINAL_TAG}}", () => tags["original_resume"] ?? "")
     .replace("{{JD_TAG}}", () => tags["job_description"] ?? "");
+  return { system, user, masked };
+}
+
+export function buildTailorRequest(input: TailorInput): { system: string; user: string } {
+  const { system, user } = prepareTailor(input);
   return { system, user };
 }
 
@@ -298,7 +309,12 @@ const MAX_TOKENS = 32000;
 
 /** One AI call; on a normal end with invalid output one retry with the problems appended; a cut-off answer is not retried. */
 export async function runTailor(run: TailorRun): Promise<TailorOutput> {
-  const { system, user } = buildTailorRequest(run);
+  const { system, user, masked } = prepareTailor(run);
+  const restored = (text: string): TailorOutput => {
+    const { output, problems } = unmaskOutput(parseTailorOutput(text), masked);
+    if (problems.length > 0) throw new Error(problems.join("\n"));
+    return output;
+  };
   const call = (content: string) =>
     callAnthropic({
       key: run.key,
@@ -313,7 +329,7 @@ export async function runTailor(run: TailorRun): Promise<TailorOutput> {
   if (first.stopReason === "max_tokens") throw new TailorCutOffError(first.outputTokens);
   let problems: string;
   try {
-    return parseTailorOutput(first.text);
+    return restored(first.text);
   } catch (e) {
     problems = e instanceof Error ? e.message : "invalid output";
   }
@@ -321,7 +337,7 @@ export async function runTailor(run: TailorRun): Promise<TailorOutput> {
   const second = await call(retry);
   if (second.stopReason === "max_tokens") throw new TailorCutOffError(second.outputTokens);
   try {
-    return parseTailorOutput(second.text);
+    return restored(second.text);
   } catch (e) {
     throw new TailorInvalidError(problemPaths(e instanceof Error ? e.message : ""), second.outputTokens);
   }

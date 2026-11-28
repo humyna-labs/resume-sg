@@ -1,4 +1,5 @@
 // Fact-check (brief v5.2 section 4): code, no AI. Pure: no network, storage or randomness.
+import type { MaskRow } from "./mask.ts";
 import { plainLine, plainText } from "./markdown.ts";
 import type { Decision, Finding, FindingKind, SourcedText, TailorOutput } from "./types.ts";
 
@@ -174,7 +175,7 @@ const stripProficiency = (s: string): string => normalise(s.replace(/\s*[(（][^
 export const NAME_CHECK_TEXT = "请核对姓名拼写 / Check the name spelling";
 
 // ---------------------------------------------------------------- checker
-export function factCheck(original: string, out: TailorOutput, opts?: { outputLang?: "en" | "zh" }): Finding[] {
+export function factCheck(original: string, out: TailorOutput, opts?: { outputLang?: "en" | "zh"; maskRows?: MaskRow[] }): Finding[] {
   const findings: Finding[] = [];
   const seen = new Set<string>();
   const add = (level: Finding["level"], kind: FindingKind, where: string, value: string): void => {
@@ -190,6 +191,9 @@ export function factCheck(original: string, out: TailorOutput, opts?: { outputLa
   const cross = opts?.outputLang !== undefined && opts.outputLang !== src;
   const zhToEn = cross && src === "zh";
   const r = out.resume;
+  // A "show as" value is a user-approved name: the same name as its "as written" text, everywhere (brief v7.1 section 3).
+  const approved = new Set((opts?.maskRows ?? []).map((m) => normalise(m.showAs ?? "").toLowerCase()).filter((v) => v !== ""));
+  const isApproved = (name: string): boolean => approved.has(normalise(name).toLowerCase());
   const goodSources: string[] = [];
   const badSources: string[] = [];
   const origLines = original.split(/\r?\n/);
@@ -219,12 +223,24 @@ export function factCheck(original: string, out: TailorOutput, opts?: { outputLa
     return ok;
   };
 
+  /** Section 4: a company or school name written differently from the original gets one amber line (never red). */
+  const checkNames = (where: string, facts: [string, string][]): void => {
+    for (const [field, value] of facts) {
+      if (field !== "company" && field !== "school") continue;
+      const v = normalise(value);
+      if (v === "" || isApproved(v) || lower.includes(v.toLowerCase())) continue;
+      add("amber", "name", `${where}.${field}`, value);
+    }
+  };
+
   /** (c): each fact must occur in the entry's source, which must itself have passed (a). */
   const checkFacts = (where: string, sourceOk: boolean, source: string, facts: [string, string][]): void => {
+    if (cross) checkNames(where, facts);
     if (zhToEn) return; // zh original, en output: these fields are not checked against the original.
+    const unapproved = facts.filter(([field, value]) => !((field === "company" || field === "school") && isApproved(value)));
     if (cross) {
       // Cross language: only Latin-script tokens (brand names) must occur in the original.
-      for (const [field, value] of facts) {
+      for (const [field, value] of unapproved) {
         for (const m of value.matchAll(/[A-Za-z][A-Za-z0-9]+/g)) {
           if (!occurs(norm, m[0])) add("red", "unsourced", field ? `${where}.${field}` : where, m[0]);
         }
@@ -232,7 +248,7 @@ export function factCheck(original: string, out: TailorOutput, opts?: { outputLa
       return;
     }
     const s = normalise(source);
-    for (const [field, value] of facts) {
+    for (const [field, value] of unapproved) {
       const v = normalise(value);
       if (v === "") continue;
       if (!sourceOk || !s.includes(v)) add("red", "unsourced", field ? `${where}.${field}` : where, value);
