@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- indexes are fixed by the fixtures */
 // resume-sg#12 criteria 3, 4, 5, 7, 9, 10 (unit part) and 11 (FAQ): the export buttons of the result state.
 //
-// Hooks: the buttons are in data-testid="tailor-toolbar", named "Save as PDF" / "另存为 PDF" and
+// Hooks: the buttons are in data-testid="tailor-toolbar", named "Save as PDF" / "保存为 PDF" and
 // "Download Markdown" / "下载 Markdown" (the old "Export PDF" labels are gone). The reason for a disabled button
 // ("Resolve the items in red first" / "请先处理标红的内容") may be visible text in the toolbar, a title, or the
 // button's accessible description. While red items are open the page also carries the print notice (criterion 10)
@@ -23,7 +23,7 @@ import type { L } from "./flow-helpers.tsx";
 
 const REASON = { en: "Resolve the items in red first", zh: "请先处理标红的内容" } as const;
 const PRINT_NOTICE = "请先处理红色项再导出 / Deal with the red items before exporting";
-const NAME = { en: { pdf: "Save as PDF", md: "Download Markdown" }, zh: { pdf: "另存为 PDF", md: "下载 Markdown" } } as const;
+const NAME = { en: { pdf: "Save as PDF", md: "Download Markdown" }, zh: { pdf: "保存为 PDF", md: "下载 Markdown" } } as const;
 
 // ---------------------------------------------------------------- stubs
 const created: { blob: Blob; url: string }[] = [];
@@ -135,12 +135,14 @@ for (const ui of ["en", "zh"] as const) {
   });
 
   describe(`criterion 4: Save as PDF, UI ${ui}`, () => {
-    it("calls window.print() exactly once and creates no download", async () => {
+    it("(#74) opens the guide first; its main button calls window.print() exactly once and creates no download", async () => {
       stubDownload();
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
       await generateResult(ui, validOutput(), { outputLang: "English" });
       expect(print).not.toHaveBeenCalled();
       fireEvent.click(pdfBtn(ui));
+      expect(print).not.toHaveBeenCalled();
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: ui === "en" ? "Open the print window" : "打开打印窗口" }));
       expect(print).toHaveBeenCalledTimes(1);
       expect(created).toHaveLength(0);
     });
@@ -228,6 +230,8 @@ describe("criterion 7: the base resume (no tailoring) exports without a gate", (
       expect(md.disabled).toBe(false);
       expect(norm(ed.textContent ?? "")).not.toContain(REASON[ui]);
       fireEvent.click(pdf);
+      expect(print).not.toHaveBeenCalled(); // #74: the guide dialog comes first
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: ui === "en" ? "Open the print window" : "打开打印窗口" }));
       expect(print).toHaveBeenCalledTimes(1);
       fireEvent.click(md);
       expect(created).toHaveLength(1);
@@ -250,7 +254,7 @@ describe("criterion 9: new strings in both dictionaries", () => {
   });
   it("Chinese has the labels, the reason and the print notice; the old hint is gone", () => {
     const v = all(zh);
-    for (const s of ["另存为 PDF", "下载 Markdown", REASON.zh, "请先处理红色项再导出"]) expect(v.some((x) => x.includes(s)), s).toBe(true);
+    for (const s of ["保存为 PDF", "下载 Markdown", REASON.zh, "请先处理红色项再导出"]) expect(v.some((x) => x.includes(s)), s).toBe(true);
     expect(v.some((x) => x.includes("导出即将上线"))).toBe(false);
   });
   it("the print notice line carries both languages exactly as the brief words it", () => {
@@ -270,7 +274,8 @@ describe("criterion 11: FAQ 11 describes what ships (PDF through the print dialo
       expect(norm(a)).toBe(norm(lang === "en" ? faq11.enA : faq11.zhA));
       expect(a).toMatch(/PDF/);
       expect(a).toMatch(/Markdown/);
-      expect(a).toMatch(lang === "en" ? /print dialog/i : /打印/);
+      expect(a).toMatch(lang === "en" ? /print window/i : /打印窗口/); // #74: same wording as the dialog
+      expect(a).toMatch(lang === "en" ? /Save as PDF/ : /另存为 PDF/);
       expect(a).toMatch(lang === "en" ? /\.md/ : /\.md/);
     });
     it(`${lang}: the FAQ page shows it`, () => {

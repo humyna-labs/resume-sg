@@ -64,7 +64,7 @@ export const TXT = {
     editInput: "修改输入后重新生成",
     remove: "删掉这处",
     keep: "我确认原简历遗漏了，保留",
-    exportPdf: /另存为 ?PDF/i,
+    exportPdf: /保存为 ?PDF/i,
     exportMd: /下载 ?Markdown/i,
   },
 } as const;

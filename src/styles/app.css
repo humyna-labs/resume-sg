@@ -1951,3 +1951,27 @@ a.card {
 .ex-check.good {
   color: var(--ok);
 }
+
+.pdfguide {
+  width: min(480px, 100%);
+}
+.pdfguide-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.pdfguide-body {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.pdfguide-body p {
+  margin: 0;
+}
+.pdfguide-again {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pdfguide .pvfoot {
+  justify-content: flex-end;
+}
