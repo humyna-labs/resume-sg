@@ -4,6 +4,7 @@ import { useT } from "../i18n/index.ts";
 import type { Resume } from "../resume/model.ts";
 import { toMarkdown } from "./markdown.ts";
 import { PdfGuideDialog } from "./PdfGuideDialog.tsx";
+import { usePdfGuideMemory } from "./pdfGuideMemory.ts";
 import "../styles/print.css";
 
 /** Saves the Markdown of the resume as resume-en.md / resume-zh.md. */
@@ -45,7 +46,7 @@ export function ExportButtons({ resume, lang, open = 0 }: { resume: Resume; lang
   const reasonId = useId();
   const blocked = open > 0;
   const [guide, setGuide] = useState(false);
-  const [skip, setSkip] = useState(false); // in memory only: false again after a reload
+  const { skip, setSkip } = usePdfGuideMemory(); // in memory only (held by the App): false again after a reload
   const btn = useRef<HTMLButtonElement>(null);
   const close = () => {
     flushSync(() => setGuide(false));

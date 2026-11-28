@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Layout } from "./app/Layout.tsx";
 import { useRoute } from "./app/route.ts";
+import { PdfGuideMemoryContext } from "./export/pdfGuideMemory.ts";
 import { LangContext, detectLang, dictionaries } from "./i18n/index.ts";
 import type { Lang } from "./i18n/index.ts";
 import { Home } from "./pages/Home.tsx";
@@ -17,6 +18,8 @@ import "./styles/app.css";
 
 export function App() {
   const [lang, setLang] = useState<Lang>(detectLang);
+  const [skipGuide, setSkipGuide] = useState(false);
+  const guideMemory = useMemo(() => ({ skip: skipGuide, setSkip: setSkipGuide }), [skipGuide]);
   const route = useRoute();
   const value = useMemo(() => ({ lang, setLang }), [lang]);
 
@@ -68,7 +71,9 @@ export function App() {
 
   return (
     <LangContext.Provider value={value}>
-      <Layout>{page}</Layout>
+      <PdfGuideMemoryContext.Provider value={guideMemory}>
+        <Layout>{page}</Layout>
+      </PdfGuideMemoryContext.Provider>
     </LangContext.Provider>
   );
 }
