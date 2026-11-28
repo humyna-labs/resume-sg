@@ -34,7 +34,7 @@ function Highlighted({ text, phrases }: { text: string; phrases: string[] }) {
 const WIDE = "(min-width: 761px)";
 const isWide = (): boolean => typeof window.matchMedia !== "function" || window.matchMedia(WIDE).matches;
 
-function ExampleCase({ c, index }: { c: SampleCase; index: number }) {
+function ExampleCase({ c }: { c: SampleCase }) {
   const t = useT();
   const [origOpen, setOrigOpen] = useState(isWide);
   const [scale, setScale] = useState(1);
@@ -131,7 +131,7 @@ function ExampleCase({ c, index }: { c: SampleCase; index: number }) {
       </p>
 
       <div className="ctas ex-ctas">
-        <a className="btn btn-primary" href={`#/app?sample=${index + 1}`}>
+        <a className="btn btn-primary" href={`#/app?sample=${c.id}`}>
           {t("ex.try")}
         </a>
         <a className="btn btn-ghost" href="#/app">
@@ -171,7 +171,7 @@ export function ExamplePage() {
               </button>
             ))}
           </div>
-          {c ? <ExampleCase key={c.id} c={c} index={active} /> : null}
+          {c ? <ExampleCase key={c.id} c={c} /> : null}
           <p className="ex-honesty">{t("ex.honesty")}</p>
         </div>
       </section>

@@ -441,6 +441,25 @@ export function TailorFlow() {
     return () => window.removeEventListener("pagehide", flush);
   }, []);
 
+  // Deep link `#/app?sample=<id>`: load that case like "Try an example" (same confirm), then drop `sample` from the address.
+  useEffect(() => {
+    const h = window.location.hash;
+    const q = h.indexOf("?");
+    if (q === -1) return;
+    const params = new URLSearchParams(h.slice(q + 1));
+    if (!params.has("sample")) return;
+    const id = params.get("sample");
+    params.delete("sample");
+    const rest = params.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${h.slice(0, q)}${rest ? `?${rest}` : ""}`);
+    const c = SAMPLE_CASES.find((x) => x.id === id);
+    if (!c) return;
+    if ((original.trim() !== "" || jd.trim() !== "") && !window.confirm(t("flow.example.ask"))) return;
+    dispatch({ type: "set", patch: { original: c.original, jd: c.jd, mode: c.mode, lang: c.lang } });
+    dispatch({ type: "go", step: 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Leaving the page drops the request.
   useEffect(
     () => () => {
