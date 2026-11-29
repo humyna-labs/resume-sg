@@ -2,8 +2,8 @@
 export interface Qa { zhQ: string; zhA: string; enQ: string; enA: string }
 
 // resume-sg#31 criterion 7: the one sentence added to the Privacy page and to the FAQ answer "Do you store my resume?".
-export const SESSION_ZH = "为了防止刷新丢失，你的输入和结果会临时保存在当前标签页里，关闭标签页即清除，也可以随时点\"清除全部\"。";
-export const SESSION_EN = "So that a refresh loses nothing, your input and result are kept temporarily in this browser tab; closing the tab clears them, and Clear all removes them at any time.";
+export const SESSION_ZH = "为了防止刷新丢失，你的输入和结果会保存在这个标签页里，超过 2 小时自动清除；浏览器的\"重新打开关闭的标签页\"或\"恢复上次会话\"可能会把它们找回来，在公用电脑上用完请点\"清除全部\"。";
+export const SESSION_EN = "So that a refresh loses nothing, your input and result are kept in this browser tab and cleared automatically after 2 hours; the browser's \"Reopen closed tab\" or \"Restore previous session\" may bring them back, so on a shared computer click Clear all when you are done.";
 
 export const FAQ: Qa[] = [
   { zhQ: "JD2CV 真的免费吗？", enQ: "Is JD2CV really free?",

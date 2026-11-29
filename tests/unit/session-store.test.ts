@@ -25,16 +25,9 @@ const stored = (): Raw | null => {
   const raw = sessionStorage.getItem(SLOT);
   return raw === null ? null : (JSON.parse(raw) as Raw);
 };
-/** An entry the store accepts, whatever type it chose for the timestamps. */
+/** An entry the store accepts: stamped now (older than 2 hours is expired, resume-sg#83). */
 function validEntry(): Raw {
-  for (const stamp of [1_764_000_000_000, "2026-11-27T07:05:00.000Z"]) {
-    sessionStorage.setItem(SLOT, JSON.stringify(entry(stamp)));
-    if (loadSession() !== null) {
-      sessionStorage.removeItem(SLOT);
-      return entry(stamp);
-    }
-  }
-  throw new Error("loadSession rejects a well-formed version 1 entry");
+  return entry(Date.now());
 }
 
 beforeEach(() => {

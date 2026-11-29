@@ -160,15 +160,20 @@ for (const lang of LANGS) {
     const button = lang === "en" ? "Delete all my data" : "删除我的所有数据";
     const session = lang === "en" ? SESSION_EN : SESSION_ZH;
     for (const id of ids) {
-      it(`${id} names the new button, says the session lives in this tab and is gone when it closes`, () => {
+      it(`${id} names the new button, says the session lives in this tab, is cleared after 2 hours and may come back`, () => {
         const v = norm(d[id] as string);
         expect(v).toContain(button);
         if (lang === "en") {
           expect(v).toMatch(/\btab\b/i);
-          expect(v).toMatch(/clos/i);
+          expect(v).toContain("2 hours");
+          expect(v).toContain("Clear all");
+          expect(v).not.toMatch(/closing the tab clears/i);
         } else {
           expect(v).toContain("标签页");
-          expect(v).toContain("关闭");
+          expect(v).toContain("2 小时");
+          expect(v).toContain("清除全部");
+          expect(v).not.toContain("关闭标签页即清除");
+          expect(v).not.toContain("关闭标签页也会清除");
         }
       });
       it(`${id}: no draft saved by choice`, () => {
