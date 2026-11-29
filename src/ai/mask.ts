@@ -1,5 +1,6 @@
 // The name mask (resume-sg#49, brief v7.1): names the user lists are swapped for tokens before every AI call and put back after.
 // Pure: no DOM, no storage, no network. Every AI call builds its masked texts here and nowhere else.
+import type { Problem } from "./problems.ts";
 
 export type MaskType = "person" | "company" | "school" | "other";
 export interface MaskRow {
@@ -195,17 +196,17 @@ const QUOTE_KEYS = new Set(["source", "jdQuote", "evidenceQuote"]);
 /**
  * Restores a parsed output. Under the keys source, jdQuote and evidenceQuote a token becomes "as written"; elsewhere it becomes
  * "show as" when set, otherwise "as written". A token-like string that was not sent, written exactly, is a problem.
- * Problem lines are "path: message" and never hold model text. The input is not changed.
+ * Problems are { path, code } objects and never hold model text. The input is not changed.
  */
-export function unmaskOutput(output: unknown, masked: Restorable): { output: unknown; problems: string[] } {
-  const problems: string[] = [];
+export function unmaskOutput(output: unknown, masked: Restorable): { output: unknown; problems: Problem[] } {
+  const problems: Problem[] = [];
   const visit = (v: unknown, path: string, asWritten: boolean): unknown => {
     if (typeof v === "string") {
       const rest = v.replace(EXACT, (tok) => (tok in masked.map ? " " : tok));
       const sentText = (masked.originals ?? []).map((o) => o.normalize("NFKC").toLowerCase());
       for (const hit of findTokenLike(rest)) {
         if (!sentText.some((o) => o.includes(hit.toLowerCase()))) {
-          if (problems.length < 12) problems.push(`${path}: unknown or malformed name token`);
+          if (problems.length < 12) problems.push({ path, code: "token" });
           break;
         }
       }
@@ -219,7 +220,11 @@ export function unmaskOutput(output: unknown, masked: Restorable): { output: unk
     if (Array.isArray(v)) return v.map((x, i) => visit(x, `${path}[${i}]`, asWritten));
     if (typeof v === "object" && v !== null) {
       const out: Record<string, unknown> = {};
-      for (const [k, x] of Object.entries(v)) out[k] = visit(x, path === "" ? k : `${path}.${k}`, asWritten || QUOTE_KEYS.has(k));
+      for (const [k, x] of Object.entries(v)) {
+        // A key from the model joins a path only when it is a plain identifier; otherwise the parent's path stands.
+        const child = !/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(k) ? path : path === "" ? k : `${path}.${k}`;
+        out[k] = visit(x, child, asWritten || QUOTE_KEYS.has(k));
+      }
       return out;
     }
     return v;

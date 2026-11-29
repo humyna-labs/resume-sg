@@ -18,7 +18,7 @@ export interface SampleCase {
 }
 
 /** The `model` stored with a prepared result: it marks the result as an example, also after a reload. */
-export const EXAMPLE_MODEL = "example";
+export const EXAMPLE_MODEL = "(example)";
 
 const empty = (): SourcedResume => ({
   basics: { name: "", headline: "", email: "", phone: "", location: "", links: [] },

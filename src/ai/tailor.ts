@@ -1,6 +1,8 @@
 // The tailor call: request builder, hand-written validator of the model output, and one automatic retry.
 import { callAnthropic } from "./anthropic.ts";
 import { fenceInputs, retryText } from "./fence.ts";
+import { OutputProblemsError, problemPathList } from "./problems.ts";
+import type { Problem, ProblemCode } from "./problems.ts";
 import { cleanText } from "./markdown.ts";
 import { assertMasked, hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
 import type { MaskResult, MaskRow } from "./mask.ts";
@@ -68,30 +70,31 @@ const MAX_ERRORS = 12;
 type Rec = Record<string, unknown>;
 
 class Check {
-  errors: string[] = [];
-  err(path: string, msg: string): void {
-    if (this.errors.length < MAX_ERRORS) this.errors.push(`${path}: ${msg}`);
+  errors: Problem[] = [];
+  err(path: string, code: ProblemCode): void {
+    if (this.errors.length < MAX_ERRORS) this.errors.push({ path, code });
   }
   obj(v: unknown, path: string, keys: readonly string[], optional: readonly string[] = []): Rec | null {
     if (typeof v !== "object" || v === null || Array.isArray(v)) {
-      this.err(path, "must be an object");
+      this.err(path, "type");
       return null;
     }
     const o = v as Rec;
-    for (const k of keys) if (!(k in o)) this.err(path, `missing key "${k}"`);
-    for (const k of Object.keys(o)) if (!keys.includes(k) && !optional.includes(k)) this.err(path, `unexpected key "${k}"`);
+    for (const k of keys) if (!(k in o)) this.err(path === "output" ? k : `${path}.${k}`, "missing-key");
+    // An unexpected key is reported at the parent path: the key is model text and never becomes part of a path.
+    if (Object.keys(o).some((k) => !keys.includes(k) && !optional.includes(k))) this.err(path, "unexpected-key");
     return o;
   }
   str(v: unknown, path: string, max: number): void {
-    if (typeof v !== "string") this.err(path, "must be a string");
-    else if (v.length > max) this.err(path, `too long (${v.length} characters, at most ${max})`);
+    if (typeof v !== "string") this.err(path, "type");
+    else if (v.length > max) this.err(path, "too-long");
   }
   arr(v: unknown, path: string, max: number): unknown[] {
     if (!Array.isArray(v)) {
-      this.err(path, "must be an array");
+      this.err(path, "type");
       return [];
     }
-    if (v.length > max) this.err(path, `too many entries (${v.length}, at most ${max})`);
+    if (v.length > max) this.err(path, "count");
     return v.slice(0, max + 1);
   }
   strs(v: unknown, path: string, max: number, maxLen: number): void {
@@ -107,17 +110,14 @@ const VALID_ORDERS: string[][] = (["balanced", "career-change"] as const).flatMa
 
 function checkOrder(c: Check, v: unknown, path: string): void {
   if (!Array.isArray(v) || !v.every((x) => typeof x === "string")) {
-    c.err(path, "must be an array of section ids");
+    c.err(path, "type");
     return;
   }
-  const unknown = v.filter((x) => !SECTION_IDS.includes(x as string));
-  if (unknown.length > 0) c.err(path, `unknown section id "${String(unknown[0])}"`);
-  else if (!VALID_ORDERS.some((o) => o.length === v.length && o.every((s, i) => s === v[i]))) {
-    c.err(path, `must be exactly one of the section orders given in the instructions, got ${JSON.stringify(v)}`);
-  }
+  if (v.some((x) => !SECTION_IDS.includes(x as string))) c.err(path, "enum");
+  else if (!VALID_ORDERS.some((o) => o.length === v.length && o.every((s, i) => s === v[i]))) c.err(path, "order");
 }
 
-function validate(root: unknown): string[] {
+function validate(root: unknown): Problem[] {
   const c = new Check();
   const sourced = (v: unknown, p: string): void => {
     const o = c.obj(v, p, ["text", "source"]);
@@ -240,7 +240,7 @@ function cleanOutput(o: TailorOutput): TailorOutput {
   return o;
 }
 
-/** Parses and validates the model's text. Throws an Error whose message lists what is wrong. */
+/** Parses and validates the model's text. Throws an OutputProblemsError whose message lists paths and codes. */
 export function parseTailorOutput(text: string): TailorOutput {
   let body = text.trim();
   const fenced = /^```[A-Za-z]*\s*\n([\s\S]*?)\n?```$/.exec(body);
@@ -249,22 +249,11 @@ export function parseTailorOutput(text: string): TailorOutput {
   try {
     data = JSON.parse(body);
   } catch {
-    throw new Error("The answer is not valid JSON. Return one JSON object and nothing else.");
+    throw new OutputProblemsError([{ path: "output", code: "json" }]);
   }
   const errors = validate(data);
-  if (errors.length > 0) throw new Error(errors.join("\n"));
+  if (errors.length > 0) throw new OutputProblemsError(errors);
   return cleanOutput(data as TailorOutput);
-}
-
-/** At most 12 problem paths, each clipped to 40 characters of [A-Za-z0-9_.[]]. Never any model text. */
-export function problemPaths(problems: string): string[] {
-  const out: string[] = [];
-  for (const line of problems.split("\n")) {
-    const m = /^([A-Za-z0-9_.[\]]+):/.exec(line);
-    if (m?.[1]) out.push(m[1].slice(0, 40));
-    if (out.length >= 12) break;
-  }
-  return out;
 }
 
 /** The model answered twice with something that is not a valid TailorOutput. */
@@ -305,7 +294,7 @@ export function restoreTailor(text: string, masked: MaskResult | null): TailorOu
   const parsed = parseTailorOutput(text);
   if (!masked) return parsed;
   const { output, problems } = unmaskOutput(parsed, masked);
-  if (problems.length > 0) throw new Error(problems.join("\n"));
+  if (problems.length > 0) throw new OutputProblemsError(problems);
   return output as TailorOutput;
 }
 
@@ -334,20 +323,20 @@ export async function runTailor(run: TailorRun): Promise<TailorOutput> {
   };
   const first = await call(user);
   if (first.stopReason === "max_tokens") throw new TailorCutOffError(first.outputTokens);
-  let problems: string;
+  let problems: Problem[];
   try {
     return done(first.text, first.outputTokens);
   } catch (e) {
     if (e instanceof TailorInvalidError) throw e;
-    problems = e instanceof Error ? e.message : "invalid output";
+    problems = e instanceof OutputProblemsError ? e.problems : [];
   }
-  const retry = `${user}\n\n${retryText(problemPaths(problems))}`;
+  const retry = `${user}\n\n${retryText(problems)}`;
   const second = await call(retry);
   if (second.stopReason === "max_tokens") throw new TailorCutOffError(second.outputTokens);
   try {
     return done(second.text, second.outputTokens);
   } catch (e) {
     if (e instanceof TailorInvalidError) throw e;
-    throw new TailorInvalidError(problemPaths(e instanceof Error ? e.message : ""), second.outputTokens);
+    throw new TailorInvalidError(problemPathList(e instanceof OutputProblemsError ? e.problems : []), second.outputTokens);
   }
 }

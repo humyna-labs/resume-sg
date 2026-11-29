@@ -14,6 +14,8 @@ export function KeyArea({ cfg, onDeleteAll }: { cfg: AiConfig; onDeleteAll?: () 
   const t = useT();
   const [compact, setCompact] = useState(() => cfg.key !== "" && !cfg.remember);
   const [confirming, setConfirming] = useState(false);
+  // The key was cleared (for example in another tab): back to the full panel, where a new key can be typed.
+  if (compact && cfg.key === "") setCompact(false);
   if (!compact) {
     return (
       <div data-testid="key-row">

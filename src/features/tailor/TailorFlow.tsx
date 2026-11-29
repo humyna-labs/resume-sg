@@ -15,7 +15,7 @@ import type { SampleCase } from "../../examples/index.ts";
 import { DeleteDialog } from "../ai-settings/AiSettings.tsx";
 import type { StrKey } from "../../i18n/en.ts";
 import { useLang, useT } from "../../i18n/index.ts";
-import { clearAll, clearSession, loadSession, saveSession } from "../../privacy/sessionStore.ts";
+import { clearAll, clearSession, clearSessionHolding, loadSession, saveSession } from "../../privacy/sessionStore.ts";
 import type { Session } from "../../privacy/sessionStore.ts";
 import type { Resume } from "../../resume/model.ts";
 import { isRemembered } from "../../security/keyStore.ts";
@@ -360,6 +360,10 @@ export function TailorFlow() {
   const [maskOpen, setMaskOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const saveNow = useRef<(() => void) | null>(null);
+  // Key guard notes, shown next to the autosave note: the save was refused, the saved session held the key, the key was removed in another tab.
+  const [notSaved, setNotSaved] = useState(false);
+  const [keyCleared, setKeyCleared] = useState(false);
+  const [otherTab, setOtherTab] = useState(false);
   const [editing, setEditing] = useState<Resume | null>(null);
   const busy = useRef(false);
   const matchBusy = useRef(false);
@@ -440,8 +444,10 @@ export function TailorFlow() {
       if (running) s.pending = true;
       try {
         saveSession(s);
+        setNotSaved(false);
       } catch {
-        clearSession(); // the text equals the key: never stored
+        clearSession(); // the text looks like a key or holds the key: never stored
+        setNotSaved(true);
       }
     };
     saveNow.current = run;
@@ -471,6 +477,43 @@ export function TailorFlow() {
     dispatch({ type: "set", patch: { original: c.original, jd: c.jd, mode: c.mode, lang: c.lang } });
     dispatch({ type: "go", step: 1 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The key in memory became a value of at least 20 characters (typed, pasted, changed or read back): a saved session that holds it is removed.
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- reacts to the key in memory, which lives outside React state */
+    if (cfg.key !== "") setOtherTab(false);
+    if (clearSessionHolding(cfg.key)) setKeyCleared(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [cfg.key]);
+
+  // The key was removed in another tab (or localStorage was cleared there): clear it here too and stop a running request like Cancel.
+  const onKeyRemoved = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    onKeyRemoved.current = () => {
+      cfg.forgetKey();
+      stopMatch();
+      setMatchError(null);
+      if (ctl.current) {
+        ctl.current.abort();
+        ctl.current = null;
+        busy.current = false;
+        setAsking(false);
+        setPhase("input");
+        go(4);
+      }
+      setOtherTab(true);
+    };
+  });
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== "jd2cv.apiKey") return;
+      if (e.newValue !== null) return;
+      if (e.storageArea && e.storageArea !== window.localStorage) return;
+      onKeyRemoved.current();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   // Leaving the page drops the request.
@@ -628,6 +671,9 @@ export function TailorFlow() {
     busy.current = false;
     clearAll({ includeKey });
     if (includeKey) cfg.forgetKey();
+    setNotSaved(false);
+    setKeyCleared(false);
+    setOtherTab(false);
     dispatch({ type: "reset", lang: uiLang });
     cfg.resetModel();
     setPhase("input");
@@ -703,6 +749,24 @@ export function TailorFlow() {
         {t("wz.clearAll")}
       </button>
       {extra}
+      {notSaved ? (
+        <span className="fsmall" role="status" data-testid="key-not-saved">
+          {" "}
+          {t("wz.keyGuard.notSaved")}
+        </span>
+      ) : null}
+      {keyCleared ? (
+        <span className="fsmall" role="status" data-testid="key-cleared">
+          {" "}
+          {t("wz.keyGuard.cleared")}
+        </span>
+      ) : null}
+      {otherTab ? (
+        <span className="fsmall" role="status" data-testid="key-other-tab">
+          {" "}
+          {t("wz.keyGuard.otherTab")}
+        </span>
+      ) : null}
     </p>
   );
   const keyDialog = askKey ? (
