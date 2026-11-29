@@ -42,9 +42,25 @@ export class MaskInputError extends Error {
 }
 
 const INPUT_TOKEN = /\[\[\s*(?:PERSON|COMPANY|SCHOOL|OTHER)/i;
-const TYPE_NAMES = "PERSON|COMPANY|SCHOOL|OTHER|人名|公司|学校|其他";
+const EN_TYPES = ["PERSON", "COMPANY", "SCHOOL", "OTHER"];
+/** A word that matches in any case, without the i flag (the all-upper-case form needs the exact case). */
+const anyCase = (w: string): string => w.replace(/[A-Z]/g, (c) => `[${c}${c.toLowerCase()}]`);
+const EN_ANY = EN_TYPES.map(anyCase).join("|");
+const EN_UPPER = EN_TYPES.join("|");
+const ZH_TYPES = "人名|公司|学校|其他";
 const BRACKETS = "\\[\\](){}【】〔〕〈〉《》「」『』<>";
-const TOKEN_LIKE = new RegExp(`(?<![A-Za-z0-9])[${BRACKETS}]*\\s*(?:${TYPE_NAMES})[ _-]*\\d+\\s*[${BRACKETS}]*`, "giu");
+const OPEN = `[${BRACKETS}]`;
+const START = "(?<![A-Za-z0-9])";
+/** Token-like: a type name with a number in brackets; an English type name joined by _ or -; ALL CAPS joined by spaces. */
+const TOKEN_LIKE = new RegExp(
+  [
+    `${START}${OPEN}+\\s*(?:${EN_ANY}|${ZH_TYPES})[ _-]*\\d+\\s*${OPEN}*`,
+    `${START}(?:${EN_ANY}|${ZH_TYPES})[ _-]*\\d+\\s*${OPEN}+`,
+    `${START}(?:${EN_ANY}) *[_-][ _-]*\\d+`,
+    `${START}(?:${EN_UPPER}) +\\d+`,
+  ].join("|"),
+  "gu",
+);
 const EXACT = /\[\[(?:PERSON|COMPANY|SCHOOL|OTHER)_\d+\]\]/g;
 
 /** Every token-like string of a text (NFKC, any case, spaces, brackets of any width): exact tokens and the near misses. */
