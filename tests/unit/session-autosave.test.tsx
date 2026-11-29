@@ -94,6 +94,15 @@ const currentStep = () =>
 const clearCtl = (lang: L) =>
   (within(main()).queryByRole("button", { name: T[lang].clear }) ?? within(main()).getByRole("link", { name: T[lang].clear })) as HTMLElement;
 const keyDialog = () => (screen.queryByRole("alertdialog") ?? screen.queryByRole("dialog")) as HTMLElement | null;
+/** #87: Clear all confirms first on the shell ("Clear everything?" / "清除全部内容？", Cancel / Clear with btn-danger); click the danger button. */
+function confirmClear(lang: L) {
+  const d = keyDialog() as HTMLElement;
+  expect(d).not.toBeNull();
+  expect(within(d).getByRole("heading", { name: lang === "en" ? "Clear everything?" : "清除全部内容？" })).toBeTruthy();
+  const ok = within(d).getByRole("button", { name: lang === "en" ? "Clear" : "清除" });
+  expect(ok.classList.contains("btn-danger")).toBe(true);
+  fireEvent.click(ok);
+}
 const findingId = (out: ReturnType<typeof redOutput>) =>
   (factCheck(ORIGINAL_EN, out, { outputLang: "en" }).filter((f) => f.level === "red")[0] as { id: string }).id;
 const card = (id: string) =>
@@ -335,11 +344,13 @@ for (const lang of LANGS) {
   });
 
   describe(`criterion 5: Clear all, ${lang}`, () => {
-    it("removes jd2cv.session and every other jd2cv. entry at once and empties the page", async () => {
+    it("removes jd2cv.session and every other jd2cv. entry at once and empties the page, after the confirm", async () => {
       startFlow(lang, { stopAt: 2 });
       await saved((s) => s.jd === JD_EN);
       sessionStorage.setItem("jd2cv.other", "x");
       fireEvent.click(clearCtl(lang));
+      expect(sessionStorage.getItem(SLOT)).not.toBeNull(); // nothing is cleared before the confirm
+      confirmClear(lang);
       expect(keyDialog()).toBeNull(); // no remembered key: no question
       expect(sessionStorage.getItem(SLOT)).toBeNull();
       expect(sessionStorage.getItem("jd2cv.other")).toBeNull();
@@ -357,6 +368,7 @@ for (const lang of LANGS) {
       });
       expect(stored()).not.toBeNull();
       fireEvent.click(clearCtl(lang));
+      confirmClear(lang);
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -367,10 +379,14 @@ for (const lang of LANGS) {
       startFlow(lang, { key: null, stopAt: 1 });
       await saved();
       fireEvent.click(clearCtl(lang));
+      confirmClear(lang);
       const d = keyDialog();
       expect(d).not.toBeNull();
       expect(norm(d?.textContent ?? "")).toContain(norm(t.keyAsk));
-      fireEvent.click(within(d as HTMLElement).getByTestId("clear-key-keep"));
+      const keep = within(d as HTMLElement).getByTestId("clear-key-keep");
+      expect(document.activeElement).toBe(keep);
+      expect(within(d as HTMLElement).getByTestId("clear-key-confirm").classList.contains("btn-danger")).toBe(true);
+      fireEvent.click(keep);
       expect(keyDialog()).toBeNull();
       expect(sessionStorage.getItem(SLOT)).toBeNull();
       expect(isRemembered()).toBe(true);
@@ -382,6 +398,7 @@ for (const lang of LANGS) {
       startFlow(lang, { key: null, stopAt: 1 });
       await saved();
       fireEvent.click(clearCtl(lang));
+      confirmClear(lang);
       fireEvent.click(within(keyDialog() as HTMLElement).getByTestId("clear-key-confirm"));
       expect(sessionStorage.getItem(SLOT)).toBeNull();
       expect(isRemembered()).toBe(false);

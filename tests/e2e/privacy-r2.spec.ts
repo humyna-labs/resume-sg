@@ -35,6 +35,11 @@ test.describe("security-r2-privacy e2e", () => {
     await expect(page.getByRole("main").getByRole("button", { name: /^Delete all my data$/ })).toBeVisible();
     await page.screenshot({ path: "test-results/privacy-r2-result.png", fullPage: true });
     await note.getByRole("button", { name: /^Clear all$/ }).click();
+    // #87: the shell confirms first; no remembered key, so no key question after it
+    const ask = page.getByRole("alertdialog", { name: "Clear everything?" });
+    await expect(ask).toBeVisible();
+    await ask.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(page.locator('[data-testid="wizard-progress"] [data-state="current"]')).toHaveAttribute("data-step", "1");
     await expect(page.getByLabel(/^Your current resume/)).toHaveValue("");
     expect(await jd2cvKeys(page, "sessionStorage")).toEqual([]);

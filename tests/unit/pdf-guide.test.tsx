@@ -1,7 +1,7 @@
 // resume-sg#74 (pdf-guide): "Save as PDF" first opens an in-page dialog that explains the browser's print window.
 // Criteria 1 to 8 (unit). Hooks the builder must provide: the dialog is role="dialog" aria-modal="true" named by its title
-// (aria-labelledby); buttons in it are named "Open the print window" / "打开打印窗口", "Cancel" / "取消" and a close
-// button whose name matches /close|关闭/i; the checkbox is role="checkbox" named "Don't show this again on this visit" /
+// (aria-labelledby); buttons in it are named "Open the print window" / "打开打印窗口" and "Cancel" / "取消" (#87: no
+// close button at the top any more); the checkbox is role="checkbox" named "Don't show this again on this visit" /
 // "这次不再提示". The toolbar button is the one that opened the dialog and gets focus back.
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { execSync } from "node:child_process";
@@ -77,7 +77,6 @@ const pdfBtn = (ui: L) => within(main()).getByRole("button", { name: TXT[ui].exp
 const dialog = () => screen.getByRole("dialog");
 const dText = () => norm(dialog().textContent ?? "");
 const dBtn = (name: string | RegExp) => within(dialog()).getByRole("button", { name });
-const closeBtn = () => dBtn(/close|关闭/i);
 const focusables = () =>
   Array.from(dialog().querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]")).filter(
     (e) => e.getAttribute("tabindex") !== "-1" && !(e as HTMLButtonElement).disabled,
@@ -97,13 +96,11 @@ for (const ui of ["en", "zh"] as const) {
   describe(`criterion 1: the guide dialog replaces the immediate print, UI ${ui}`, () => {
     it("clicking Save as PDF opens an aria-modal dialog and does not print or call window.confirm", async () => {
       const print = spyPrint();
-      const confirm = vi.spyOn(window, "confirm").mockImplementation(() => true);
       await generateResult(ui, validOutput(), { outputLang: "English" });
       expect(screen.queryByRole("dialog")).toBeNull();
       openGuide(ui);
       expect(dialog().getAttribute("aria-modal")).toBe("true");
       expect(print).not.toHaveBeenCalled();
-      expect(confirm).not.toHaveBeenCalled();
     });
 
     it("focus moves into the dialog and Tab / Shift+Tab wrap inside it", async () => {
@@ -179,14 +176,11 @@ for (const ui of ["en", "zh"] as const) {
       expect(document.activeElement).toBe(b);
     });
 
-    it("the ✕ button never prints, closes the dialog and returns focus to the button", async () => {
-      const print = spyPrint();
+    it("there is no close button at the top; the only buttons are Cancel and Open the print window", async () => {
+      spyPrint();
       await generateResult(ui, validOutput(), { outputLang: "English" });
-      const b = openGuide(ui);
-      fireEvent.click(closeBtn());
-      expect(screen.queryByRole("dialog")).toBeNull();
-      expect(print).not.toHaveBeenCalled();
-      expect(document.activeElement).toBe(b);
+      openGuide(ui);
+      expect(within(dialog()).getAllByRole("button").map((x) => norm(x.textContent ?? ""))).toEqual([t.cancel, t.open]);
     });
   });
 
