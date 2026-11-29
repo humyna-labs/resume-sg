@@ -9,7 +9,7 @@ import * as zhMod from "../../src/i18n/zh.ts";
 import { getKey, isRemembered, setKey } from "../../src/security/keyStore.ts";
 import { FAKE_KEY, emptyOutput, validOutput } from "../fixtures/tailor-flow.ts";
 import { SESSION_EN, SESSION_ZH } from "./info-pages-fixtures.ts";
-import { leafValues } from "./dict-helpers.ts";
+import { flatEntries, leafValues } from "./dict-helpers.ts";
 import { generateResult, main, mainText, norm, resetStores, resumeBox, startFlow, TXT } from "./flow-helpers.tsx";
 import type { L } from "./flow-helpers.tsx";
 
@@ -69,7 +69,7 @@ describe("criterion 1 and 6: texts in both dictionaries", () => {
     const d = dict[lang];
     const session = lang === "en" ? SESSION_EN : SESSION_ZH;
     it(`${lang}: no text says closing the tab clears the saved input and result`, () => {
-      for (const [k, v] of Object.entries(d)) {
+      for (const [k, v] of flatEntries(d)) {
         expect(v, k).not.toMatch(/closing the tab clears/i);
         expect(v, k).not.toContain("关闭标签页即清除");
         expect(v, k).not.toContain("关闭标签页也会清除");
