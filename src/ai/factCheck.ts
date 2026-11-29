@@ -191,7 +191,8 @@ const isMostlyCjk = (s: string): boolean => {
 export const NAME_CHECK_TEXT = "请核对姓名拼写 / Check the name spelling";
 
 // ---------------------------------------------------------------- checker
-export function factCheck(original: string, out: TailorOutput, opts?: { outputLang?: "en" | "zh"; nameRows?: MaskRow[] }): Finding[] {
+export function factCheck(originalText: string, out: TailorOutput, opts?: { outputLang?: "en" | "zh"; nameRows?: MaskRow[] }): Finding[] {
+  const original = originalText.normalize("NFC"); // the model saw NFC text when names are masked (resume-sg#85)
   const findings: Finding[] = [];
   const seen = new Set<string>();
   const add = (level: Finding["level"], kind: FindingKind, where: string, value: string): void => {

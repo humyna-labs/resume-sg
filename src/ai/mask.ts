@@ -229,10 +229,13 @@ export function unmaskOutput(output: unknown, masked: Restorable): { output: unk
 }
 
 /** The final guard: true when any string of the value still looks like a token. */
-export function hasTokenLike(v: unknown): boolean {
-  if (typeof v === "string") return findTokenLike(v).length > 0;
-  if (Array.isArray(v)) return v.some(hasTokenLike);
-  if (typeof v === "object" && v !== null) return Object.values(v).some(hasTokenLike);
+export function hasTokenLike(v: unknown, originals?: string[]): boolean {
+  if (typeof v === "string") {
+    const sent = (originals ?? []).map((o) => o.normalize("NFKC").toLowerCase());
+    return findTokenLike(v).some((hit) => !sent.some((o) => o.includes(hit.toLowerCase())));
+  }
+  if (Array.isArray(v)) return v.some((x) => hasTokenLike(x, originals));
+  if (typeof v === "object" && v !== null) return Object.values(v).some((x) => hasTokenLike(x, originals));
   return false;
 }
 

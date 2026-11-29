@@ -315,7 +315,7 @@ export async function runTailor(run: TailorRun): Promise<TailorOutput> {
   const { system, user } = buildTailorRequest(masked ? { ...run, original: masked.texts[0] ?? "", jd: masked.texts[1] ?? "" } : run);
   const call = (content: string) => {
     // The final check, fail closed: no request leaves with a listed name still in it (retries included).
-    if (masked && run.rows) assertMasked([content], run.rows);
+    if (masked && run.rows) assertMasked([...masked.texts, content.startsWith(user) ? content.slice(user.length) : content], run.rows);
     return callAnthropic({
       key: run.key,
       model: run.model,
@@ -329,7 +329,7 @@ export async function runTailor(run: TailorRun): Promise<TailorOutput> {
   // The final guard: nothing that still holds a token is ever returned.
   const done = (text: string, tokens: number | null): TailorOutput => {
     const out = restoreTailor(text, masked);
-    if (masked && hasTokenLike(out)) throw new TailorInvalidError([], tokens);
+    if (masked && hasTokenLike(out, masked.originals)) throw new TailorInvalidError([], tokens);
     return out;
   };
   const first = await call(user);

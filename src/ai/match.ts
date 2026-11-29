@@ -120,7 +120,7 @@ export function parseMatchOutput(text: string): MatchOutput {
 }
 
 // ---------------------------------------------------------------- code check
-const flat = (s: string): string => s.replace(/\s+/g, " ").trim();
+const flat = (s: string): string => s.normalize("NFC").replace(/\s+/g, " ").trim();
 
 /** Keeps only what the texts contain. A failing item is dropped and counted. Pure. */
 export function checkMatch(original: string, jd: string, out: MatchOutput): { kept: MatchOutput; dropped: number } {
@@ -173,12 +173,12 @@ export async function runMatch(run: MatchRun): Promise<MatchOutput> {
   const { system, user } = buildMatchRequest(masked ? { ...run, original: masked.texts[0] ?? "", jd: masked.texts[1] ?? "" } : run);
   const call = (content: string) => {
     // The final check, fail closed: no request leaves with a listed name still in it (retries included).
-    if (masked && run.rows) assertMasked([content], run.rows);
+    if (masked && run.rows) assertMasked([...masked.texts, content.startsWith(user) ? content.slice(user.length) : content], run.rows);
     return callAnthropic({ key: run.key, model: run.model, system, user: content, maxTokens: MAX_TOKENS, ...(run.signal ? { signal: run.signal } : {}) });
   };
   const done = (text: string, tokens: number | null): MatchOutput => {
     const out = restoreMatch(text, masked);
-    if (masked && hasTokenLike(out)) throw new TailorInvalidError([], tokens);
+    if (masked && hasTokenLike(out, masked.originals)) throw new TailorInvalidError([], tokens);
     return out;
   };
   const first = await call(user);
