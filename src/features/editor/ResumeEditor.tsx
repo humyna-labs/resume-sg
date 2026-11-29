@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Dialog } from "../../app/Dialog.tsx";
 import type { StrKey } from "../../i18n/en.ts";
 import { useT } from "../../i18n/index.ts";
 import * as ed from "../../resume/edit.ts";
@@ -116,11 +117,8 @@ function StringList({
 export function ResumeEditor({ initial, openItems = 0, note }: { initial?: Resume; openItems?: number; note?: ReactNode }) {
   const t = useT();
   const [r, setR] = useState<Resume>(() => initial ?? emptyResume());
+  const [askClear, setAskClear] = useState(false);
   const apply = (f: (r: Resume) => Resume) => setR((cur) => f(cur));
-
-  function onClear() {
-    if (window.confirm(t("ed.clearConfirm"))) setR(emptyResume());
-  }
 
   return (
     <div className="editor-grid">
@@ -130,7 +128,7 @@ export function ResumeEditor({ initial, openItems = 0, note }: { initial?: Resum
             <button type="button" className="btn btn-sm btn-primary" onClick={() => setR(sampleResume())}>
               {t("ed.load")}
             </button>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={onClear}>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAskClear(true)}>
               {t("ed.clear")}
             </button>
           </div>
@@ -375,6 +373,21 @@ export function ResumeEditor({ initial, openItems = 0, note }: { initial?: Resum
         <Preview resume={r} open={openItems} />
         <PersonalInfoList resume={r} />
       </div>
+      {askClear ? (
+        <Dialog
+          destructive
+          title={t("ed.clearTitle")}
+          cancel={{ label: t("dlg.cancel") }}
+          main={{ label: t("ed.clear") }}
+          onCancel={() => setAskClear(false)}
+          onConfirm={() => {
+            setAskClear(false);
+            setR(emptyResume());
+          }}
+        >
+          {t("ed.clearConfirm")}
+        </Dialog>
+      ) : null}
     </div>
   );
 }

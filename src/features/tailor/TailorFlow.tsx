@@ -12,6 +12,7 @@ import { DEFAULT_MODEL, MODEL_CHOICES } from "../../ai/settings.ts";
 import type { Decision, Finding, TailorOutput } from "../../ai/types.ts";
 import { EXAMPLE_MODEL, SAMPLE_CASES, matchingCase } from "../../examples/index.ts";
 import type { SampleCase } from "../../examples/index.ts";
+import { Dialog } from "../../app/Dialog.tsx";
 import { DeleteDialog } from "../ai-settings/AiSettings.tsx";
 import type { StrKey } from "../../i18n/en.ts";
 import { useLang, useT } from "../../i18n/index.ts";
@@ -28,7 +29,7 @@ import { ResumeEditor } from "../editor/ResumeEditor.tsx";
 import { computeFit } from "./fit.tsx";
 import type { Fit } from "./fit.tsx";
 import { KeyArea } from "./KeyArea.tsx";
-import { PreviewDialog } from "./PreviewDialog.tsx";
+import { PreviewDialog } from "../../export/PreviewDialog.tsx";
 import { guessWritten } from "./nameGuess.ts";
 import { MaskPreview, NameMaskPanel, NameMaskSummary } from "./NameMask.tsx";
 import type { MatchState } from "./MatchPanel.tsx";
@@ -124,32 +125,15 @@ const nowMs = (): number => Date.now();
 
 function KeyDialog({ onKeep, onDelete }: { onKeep: () => void; onDelete: () => void }) {
   const t = useT();
-  const keepRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    keepRef.current?.focus();
-  }, []);
-  function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape") onKeep();
-    if (e.key === "Tab") {
-      e.preventDefault();
-      (document.activeElement === keepRef.current ? deleteRef.current : keepRef.current)?.focus();
-    }
-  }
   return (
-    <div className="fmodal">
-      <div className="fdialog" role="alertdialog" aria-modal="true" aria-labelledby="fkey-ask" onKeyDown={onKey}>
-        <p id="fkey-ask">{t("wz.clearKey.ask")}</p>
-        <div className="frow end">
-          <button type="button" ref={deleteRef} className="btn btn-sm btn-secondary" data-testid="clear-key-confirm" onClick={onDelete}>
-            {t("wz.clearKey.yes")}
-          </button>
-          <button type="button" ref={keepRef} className="btn btn-sm btn-primary" data-testid="clear-key-keep" onClick={onKeep}>
-            {t("wz.clearKey.no")}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog
+      destructive
+      title={t("wz.clearKey.ask")}
+      cancel={{ label: t("wz.clearKey.no"), testId: "clear-key-keep" }}
+      main={{ label: t("wz.clearKey.yes"), testId: "clear-key-confirm" }}
+      onCancel={onKeep}
+      onConfirm={onDelete}
+    />
   );
 }
 
@@ -219,37 +203,21 @@ function Progress({ onCancel, chars }: { onCancel: () => void; chars: number }) 
   );
 }
 
-function CancelDialog({ onKeep, onConfirm }: { onKeep: () => void; onConfirm: () => void }) {
+function CancelDialog({ title, onKeep, onConfirm }: { title: string; onKeep: () => void; onConfirm: () => void }) {
   const t = useT();
-  const keepRef = useRef<HTMLButtonElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    keepRef.current?.focus();
-  }, []);
-  function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape") onKeep();
-    if (e.key === "Tab") {
-      e.preventDefault();
-      (document.activeElement === keepRef.current ? confirmRef.current : keepRef.current)?.focus();
-    }
-  }
   return (
-    <div className="fmodal">
-      <div className="fdialog" role="alertdialog" aria-modal="true" aria-labelledby="fcancel-ask" onKeyDown={onKey}>
-        <p id="fcancel-ask">{t("flow.cancelAsk")}</p>
-        <div className="frow end">
-          <button type="button" ref={confirmRef} className="btn btn-sm btn-secondary" data-testid="cancel-confirm" onClick={onConfirm}>
-            {t("flow.cancelConfirm")}
-          </button>
-          <button type="button" ref={keepRef} className="btn btn-sm btn-primary" onClick={onKeep}>
-            {t("flow.keepWaiting")}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog
+      destructive
+      title={title}
+      cancel={{ label: t("flow.keepWaiting") }}
+      main={{ label: t("flow.cancelConfirm"), testId: "cancel-confirm" }}
+      onCancel={onKeep}
+      onConfirm={onConfirm}
+    >
+      {t("flow.cancelAsk")}
+    </Dialog>
   );
 }
-
 
 const MODE_DESC: Record<TailorMode, StrKey> = {
   balanced: "wz.mode.desc.balanced",
@@ -348,6 +316,9 @@ export function TailorFlow() {
   const [interrupted, setInterrupted] = useState(start.interrupted);
   const [askKey, setAskKey] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
+  const [askClear, setAskClear] = useState(false);
+  const [askSample, setAskSample] = useState<{ c: SampleCase; deep: boolean } | null>(null);
+  const exTrigger = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<StrKey | null>(null);
   const [details, setDetails] = useState<{ cause: string; tokens: number | null } | null>(null);
   const [chars, setChars] = useState(0);
@@ -414,6 +385,8 @@ export function TailorFlow() {
   useEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
+    // A dialog opened by the same action (the key question after Clear all) keeps the focus it took.
+    if (root.current?.querySelector('[aria-modal="true"]')) return;
     root.current?.querySelector<HTMLElement>('[data-testid="step-heading"]')?.focus();
   }, [step, phase]);
 
@@ -473,7 +446,11 @@ export function TailorFlow() {
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${h.slice(0, q)}${rest ? `?${rest}` : ""}`);
     const c = SAMPLE_CASES.find((x) => x.id === id);
     if (!c) return;
-    if ((original.trim() !== "" || jd.trim() !== "") && !window.confirm(t("flow.example.ask"))) return;
+    if (original.trim() !== "" || jd.trim() !== "") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is read once on mount
+      setAskSample({ c, deep: true });
+      return;
+    }
     dispatch({ type: "set", patch: { original: c.original, jd: c.jd, mode: c.mode, lang: c.lang } });
     dispatch({ type: "go", step: 1 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -707,7 +684,10 @@ export function TailorFlow() {
 
   function pickExample(c: SampleCase) {
     setExamplesOpen(false);
-    if ((original.trim() !== "" || jd.trim() !== "") && !window.confirm(t("flow.example.ask"))) return;
+    if (original.trim() !== "" || jd.trim() !== "") {
+      setAskSample({ c, deep: false });
+      return;
+    }
     set({ original: c.original, jd: c.jd, mode: c.mode, lang: c.lang });
   }
 
@@ -745,7 +725,7 @@ export function TailorFlow() {
   const autosaveNote = (extra?: ReactNode) => (
     <p className="fsmall fcenter" data-testid="autosave-note">
       {t("wz.autosave.note")}{" "}
-      <button type="button" className="btn btn-sm btn-ghost" onClick={() => clearEverything()}>
+      <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAskClear(true)}>
         {t("wz.clearAll")}
       </button>
       {extra}
@@ -769,6 +749,42 @@ export function TailorFlow() {
       ) : null}
     </p>
   );
+  const sampleDialog = askSample ? (
+    <Dialog
+      title={t("flow.sample.title")}
+      cancel={{ label: t("flow.sample.keep") }}
+      main={{ label: t("flow.sample.use") }}
+      returnFocus={askSample.deep ? undefined : () => exTrigger.current}
+      onCancel={() => setAskSample(null)}
+      onConfirm={() => {
+        const { c, deep } = askSample;
+        setAskSample(null);
+        if (deep) {
+          dispatch({ type: "set", patch: { original: c.original, jd: c.jd, mode: c.mode, lang: c.lang } });
+          dispatch({ type: "go", step: 1 });
+        } else {
+          set({ original: c.original, jd: c.jd, mode: c.mode, lang: c.lang });
+        }
+      }}
+    >
+      {t("flow.sample.body")}
+    </Dialog>
+  ) : null;
+  const clearDialog = askClear ? (
+    <Dialog
+      destructive
+      title={t("wz.clear.title")}
+      cancel={{ label: t("dlg.cancel") }}
+      main={{ label: t("wz.clear.yes") }}
+      onCancel={() => setAskClear(false)}
+      onConfirm={() => {
+        setAskClear(false);
+        clearEverything();
+      }}
+    >
+      {t(isRemembered() ? "wz.clear.bodyKey" : "wz.clear.body")}
+    </Dialog>
+  ) : null;
   const keyDialog = askKey ? (
     <KeyDialog
       onKeep={() => setAskKey(false)}
@@ -796,6 +812,8 @@ export function TailorFlow() {
           }
         />
         {keyDialog}
+      {clearDialog}
+      {sampleDialog}
       </div>
     );
   }
@@ -815,7 +833,7 @@ export function TailorFlow() {
         <>
           {isResume ? (
             <div className="wz-example">
-              <button type="button" className="btn btn-sm btn-secondary" aria-expanded={examplesOpen} onClick={() => setExamplesOpen((o) => !o)}>
+              <button type="button" ref={exTrigger} className="btn btn-sm btn-secondary" aria-expanded={examplesOpen} onClick={() => setExamplesOpen((o) => !o)}>
                 {t("flow.example")}
               </button>
               {examplesOpen ? (
@@ -1011,7 +1029,7 @@ export function TailorFlow() {
       <div ref={root} className="wz">
         {stepper}
         <Progress onCancel={() => setAsking(true)} chars={chars} />
-        {asking ? <CancelDialog onKeep={() => setAsking(false)} onConfirm={confirmCancel} /> : null}
+        {asking ? <CancelDialog title={t("flow.cancelTitle")} onKeep={() => setAsking(false)} onConfirm={confirmCancel} /> : null}
       </div>
     );
   }
@@ -1046,7 +1064,7 @@ export function TailorFlow() {
             }}
           />
         </div>
-        {matchAsking && matchRunning ? <CancelDialog onKeep={() => setMatchAsking(false)} onConfirm={stopMatch} /> : null}
+        {matchAsking && matchRunning ? <CancelDialog title={t("match.cancelTitle")} onKeep={() => setMatchAsking(false)} onConfirm={stopMatch} /> : null}
         {autosaveNote(
           <>
             {" "}
@@ -1065,6 +1083,8 @@ export function TailorFlow() {
           />
         ) : null}
         {keyDialog}
+        {clearDialog}
+        {sampleDialog}
       </div>
     );
   }
@@ -1102,6 +1122,8 @@ export function TailorFlow() {
       </section>
       {autosaveNote()}
       {keyDialog}
+        {clearDialog}
+        {sampleDialog}
     </div>
   );
 }

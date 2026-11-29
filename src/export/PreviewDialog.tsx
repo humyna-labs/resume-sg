@@ -1,12 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useT } from "../../i18n/index.ts";
-import { TEMPLATES, referenceSample } from "../../templates/index.ts";
-import type { TemplateId } from "../../templates/index.ts";
-import { TemplateView } from "../templates/TemplateView.tsx";
-import { PAGE_W } from "../../layout/pageFit.ts";
-import { TPL_KEY } from "./ResultView.tsx";
-
-const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Dialog } from "../app/Dialog.tsx";
+import { useT } from "../i18n/index.ts";
+import { TEMPLATES, referenceSample } from "../templates/index.ts";
+import type { TemplateId } from "../templates/index.ts";
+import { TemplateView } from "../features/templates/TemplateView.tsx";
+import { PAGE_W } from "../layout/pageFit.ts";
+import { TPL_KEY } from "../features/tailor/ResultView.tsx";
 
 interface Props {
   /** The template whose card opened the dialog. */
@@ -21,22 +20,11 @@ interface Props {
 /** A4 sample of a template, read-only. The switch inside changes the pages shown, not the selection. */
 export function PreviewDialog({ initial, lang, opener, onUse, onClose }: Props) {
   const t = useT();
-  const uid = useId();
   const [shown, setShown] = useState<TemplateId>(initial);
   const [pages, setPages] = useState(1);
   const [scale, setScale] = useState(1);
-  const box = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
-  });
   const sample = useMemo(() => referenceSample(lang), [lang]);
-
-  useEffect(() => {
-    box.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
-    return () => opener?.focus();
-  }, [opener]);
 
   useEffect(() => {
     const el = body.current;
@@ -63,43 +51,17 @@ export function PreviewDialog({ initial, lang, opener, onUse, onClose }: Props) 
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeRef.current();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const root = box.current;
-      if (!root) return;
-      const list = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-        (x) => x.getAttribute("tabindex") !== "-1" && !(x as HTMLButtonElement).disabled,
-      );
-      const first = list[0];
-      const last = list[list.length - 1];
-      if (!first || !last) return;
-      const active = document.activeElement;
-      if (!root.contains(active)) {
-        e.preventDefault();
-        (e.shiftKey ? last : first).focus();
-      } else if (e.shiftKey && active === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
-
   const header = t("wz.prev.sample").replace("{n}", "1").replace("{m}", String(pages));
   return (
-    <div className="fmodal pvmodal">
-      <div className="pvdialog" role="dialog" aria-modal="true" aria-labelledby={`${uid}-h`} ref={box}>
-        <div className="pvhead">
+    <Dialog
+      role="dialog"
+      variant="sheet"
+      className="pvdialog"
+      focusSelector='[role="radio"][aria-checked="true"]'
+      returnFocus={() => opener}
+      onCancel={onClose}
+      header={(headingId) => (
+        <>
           <div className="fseg" role="radiogroup" aria-label={t("wz.lbl.template")}>
             {TEMPLATES.map((x) => (
               <button
@@ -114,25 +76,28 @@ export function PreviewDialog({ initial, lang, opener, onUse, onClose }: Props) 
               </button>
             ))}
           </div>
-          <span className="pvcount" id={`${uid}-h`}>
+          <span className="pvcount" id={headingId}>
             {header}
           </span>
-          <button type="button" className="btn btn-sm btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
             {t("wz.prev.close")}
           </button>
-        </div>
-        <div className="pvbody" ref={body}>
-          <div className="pvpages" style={{ zoom: scale }}>
-            <TemplateView key={shown} id={shown} resume={sample} lang={lang} />
-          </div>
-        </div>
-        <div className="pvfoot">
+        </>
+      )}
+      footer={
+        <>
           <span className="fsmall pvnote">{t("wz.prev.note")}</span>
           <button type="button" className="btn btn-primary" onClick={() => onUse(shown)}>
             {t("wz.prev.use")}
           </button>
+        </>
+      }
+    >
+      <div className="pvbody" ref={body}>
+        <div className="pvpages" style={{ zoom: scale }}>
+          <TemplateView key={shown} id={shown} resume={sample} lang={lang} />
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
