@@ -13,7 +13,7 @@ const CORS = {
   "access-control-allow-methods": "POST, OPTIONS",
 };
 const INTERRUPTED = "The last generation was interrupted; your input is still here, please generate again.";
-const NOTE = "Your input and result are kept in this tab so a refresh loses nothing; closing the tab clears them.";
+const NOTE = "Your input and result are kept in this tab so a refresh loses nothing, and cleared automatically after 2 hours. The browser's \"Reopen closed tab\" or \"Restore previous session\" may bring them back; on a shared computer click Clear all when you are done.";
 const next = (page: Page) => page.getByTestId("step-next");
 const currentStep = (page: Page) => page.locator('[data-testid="wizard-progress"] [data-state="current"]').getAttribute("data-step");
 

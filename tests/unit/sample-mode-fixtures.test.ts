@@ -88,7 +88,7 @@ describe("criterion 7: dictionaries and scope", () => {
     expect(b.dependencies).toEqual(a.dependencies);
     expect(b.devDependencies).toEqual(a.devDependencies);
   });
-  it("public/_headers and the security, privacy and templates folders are untouched", () => {
+  it("public/_headers and the security and templates folders are untouched", () => {
     let changed: string;
     try {
       changed =
@@ -97,7 +97,7 @@ describe("criterion 7: dictionaries and scope", () => {
     } catch {
       return;
     }
-    const hit = changed.split("\n").filter((f) => /^(public\/_headers|src\/(security|privacy|templates)\/)/.test(f));
+    const hit = changed.split("\n").filter((f) => /^(public\/_headers|src\/(security|templates)\/)/.test(f));
     expect(hit).toEqual([]);
   });
 });

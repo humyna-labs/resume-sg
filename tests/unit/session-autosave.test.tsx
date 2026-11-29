@@ -54,13 +54,13 @@ const LANGS = ["en", "zh"] as const;
 
 const T = {
   en: {
-    note: "Your input and result are kept in this tab so a refresh loses nothing; closing the tab clears them.",
+    note: "Your input and result are kept in this tab so a refresh loses nothing, and cleared automatically after 2 hours. The browser's \"Reopen closed tab\" or \"Restore previous session\" may bring them back; on a shared computer click Clear all when you are done.",
     clear: /^Clear all$/,
     interrupted: "The last generation was interrupted; your input is still here, please generate again.",
     keyAsk: "Also delete the key remembered on this device?",
   },
   zh: {
-    note: "你的输入和结果会临时保存在这个标签页，刷新不会丢失；关闭标签页即清除。",
+    note: "你的输入和结果会保存在这个标签页里，刷新不会丢失，超过 2 小时自动清除。浏览器的\"重新打开关闭的标签页\"或\"恢复上次会话\"可能会把它们找回来，在公用电脑上用完请点\"清除全部\"。",
     clear: /^清除全部$/,
     interrupted: "上次生成被中断了，你的输入都还在，请重新生成",
     keyAsk: "也删除这台设备上记住的 key？",
@@ -423,8 +423,8 @@ for (const lang of LANGS) {
 
 describe("criterion 10: strings and dependencies", () => {
   const SENTENCES = [
-    ["你的输入和结果会临时保存在这个标签页，刷新不会丢失；关闭标签页即清除。", zh],
-    ["Your input and result are kept in this tab so a refresh loses nothing; closing the tab clears them.", en],
+    ["你的输入和结果会保存在这个标签页里，刷新不会丢失，超过 2 小时自动清除。浏览器的\"重新打开关闭的标签页\"或\"恢复上次会话\"可能会把它们找回来，在公用电脑上用完请点\"清除全部\"。", zh],
+    ["Your input and result are kept in this tab so a refresh loses nothing, and cleared automatically after 2 hours. The browser's \"Reopen closed tab\" or \"Restore previous session\" may bring them back; on a shared computer click Clear all when you are done.", en],
     ["上次生成被中断了，你的输入都还在，请重新生成", zh],
     ["The last generation was interrupted; your input is still here, please generate again.", en],
     ["也删除这台设备上记住的 key？", zh],

@@ -1,5 +1,6 @@
 // Session autosave (brief v5.2 section 3): the input, the options and the last result live in sessionStorage,
-// which belongs to this tab only and is gone when the tab closes. Never localStorage, cookies or IndexedDB.
+// which belongs to this tab only. A browser may bring a closed tab back, so loadSession drops a session saved more
+// than 2 hours ago (or stamped more than 5 minutes in the future). Never localStorage, cookies or IndexedDB.
 // The API key is never stored here: saveSession throws if any string value equals the current key.
 import type { MaskRow } from "../ai/mask.ts";
 import type { OutputLang, TailorMode } from "../ai/tailor.ts";
@@ -9,6 +10,8 @@ import { clearKey, getKey } from "../security/keyStore.ts";
 
 export const SESSION_SLOT = "jd2cv.session";
 const PREFIX = "jd2cv.";
+const MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const MAX_FUTURE_MS = 5 * 60 * 1000;
 
 export type SessionStep = 1 | 2 | 3 | 4 | 5;
 
@@ -106,7 +109,10 @@ export function loadSession(): Session | null {
     } catch {
       data = null;
     }
-    if (validSession(data)) return data;
+    if (validSession(data)) {
+      const age = Date.now() - data.savedAt;
+      if (age <= MAX_AGE_MS && -age <= MAX_FUTURE_MS) return data;
+    }
     sessionStorage.removeItem(SESSION_SLOT);
   } catch {
     // storage unavailable: start empty

@@ -11,12 +11,12 @@ type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const entry = (): Raw => ({
   version: 1,
-  savedAt: 1_764_000_000_000,
+  savedAt: Date.now(),
   original: ORIGINAL_EN,
   jd: JD_MATCH,
   options: { template: "classic", lang: "en", mode: "balanced", model: "claude-sonnet-5-5" },
   step: 5,
-  result: { output: validOutput(), decisions: {}, generatedAt: 1_764_000_000_000, match: { output: validMatch(), dropped: 2 } },
+  result: { output: validOutput(), decisions: {}, generatedAt: Date.now(), match: { output: validMatch(), dropped: 2 } },
 });
 
 beforeEach(() => {

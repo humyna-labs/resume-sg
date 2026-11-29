@@ -10,7 +10,7 @@ import type { AiConfig } from "./useAiConfig.ts";
 const REL = "noopener noreferrer";
 
 /** Confirm dialog of "Delete all my data". Esc and Cancel close it; the caller returns the focus to the button. */
-function DeleteDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+export function DeleteDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
   const t = useT();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
