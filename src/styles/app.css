@@ -149,9 +149,13 @@ ol {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  height: 40px;
+  min-width: 88px;
+  padding: 0 20px;
   border: 0;
   border-radius: var(--r-pill);
   font: inherit;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -165,8 +169,9 @@ ol {
 }
 .btn-sm {
   height: var(--btn-sm);
-  padding: 0 16px;
-  font-size: 13.5px;
+  min-width: 0;
+  padding: 0 14px;
+  font-size: 13px;
 }
 .btn-lg {
   height: var(--btn-lg);
@@ -180,6 +185,10 @@ ol {
 .btn-ghost {
   background: transparent;
   color: var(--accent);
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
 }
 
 /* inputs for the editor issues */
@@ -2024,28 +2033,112 @@ a.card {
 .pdfguide {
   width: min(480px, 100%);
 }
-.pdfguide-title {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.pdfguide-body {
-  padding: 16px;
-  display: grid;
-  gap: 12px;
-}
-.pdfguide-body p {
-  margin: 0;
-}
 .pdfguide-again {
   display: flex;
   gap: 8px;
   align-items: center;
 }
-.pdfguide .pvfoot {
-  justify-content: flex-end;
-}
 
 [data-testid="autosave-note"] {
   max-width: 860px;
   margin-inline: auto;
+}
+
+/* one dialog shell (src/app/Dialog.tsx) */
+.dlg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.28);
+}
+.dlg {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+.dlg-alert {
+  width: min(420px, 100% - 32px);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px 24px 20px;
+}
+.dlg-title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.dlg-body {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.dlg-body p {
+  margin: 0;
+}
+.dlg-hint {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+  background: var(--alt);
+  border-radius: 10px;
+}
+.pdfguide-again {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+.dlg-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.dlg-sheet {
+  width: min(760px, 100%);
+  max-height: 92vh;
+  overflow: hidden;
+}
+.dlg-sheet .dlg-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.dlg-sheet .dlg-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  color: inherit;
+}
+.dlg-sheet .dlg-foot {
+  margin-top: 0;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 640px) {
+  .wz-result .frow .btn,
+  .wz-result .ftoolbar .btn,
+  .dlg-head .btn,
+  .dlg-foot .btn {
+    min-height: 44px;
+  }
 }

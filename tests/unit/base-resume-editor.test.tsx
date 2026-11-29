@@ -269,13 +269,21 @@ describe("criterion 7: Load example and Clear", () => {
   it("Clear asks for confirmation; declining keeps the data, accepting empties it", async () => {
     await setup();
     loadExample();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    // #87: the shell, not window.confirm. Query the dialog with screen.getByRole: its danger button may also be named Clear.
+    const ask = vi.spyOn(window, "confirm");
     click(/^clear$/i);
-    expect(confirm).toHaveBeenCalledTimes(1);
+    let d = screen.getByRole("alertdialog");
+    let bs = within(d).getAllByRole("button");
+    expect(document.activeElement).toBe(bs[bs.length - 2]); // Cancel has the first focus
+    expect((bs[bs.length - 1] as HTMLElement).classList.contains("btn-danger")).toBe(true);
+    fireEvent.click(bs[bs.length - 2] as HTMLElement);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(vals(/^name$/i)).toEqual(["Alex Example"]);
-    confirm.mockReturnValue(true);
     click(/^clear$/i);
-    expect(confirm).toHaveBeenCalledTimes(2);
+    d = screen.getByRole("alertdialog");
+    bs = within(d).getAllByRole("button");
+    fireEvent.click(bs[bs.length - 1] as HTMLElement);
+    expect(ask).not.toHaveBeenCalled();
     expect(vals(/^name$/i)).toEqual([""]);
     expect(fields(/^company$/i)).toHaveLength(0);
     expect(preview().textContent).not.toContain("Alex Example");

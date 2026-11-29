@@ -388,6 +388,8 @@ for (const lang of LANGS) {
       step4(lang);
       await saved();
       click(within(main()).getByRole("button", { name: t.clear }));
+      // #87: Clear all confirms first on the shell; click its danger button (Clear / 清除)
+      click(within(screen.getByRole("alertdialog")).getByRole("button", { name: lang === "en" ? "Clear" : "清除" }));
       await waitFor(() => expect(sessionStorage.getItem(SLOT) ?? "").not.toContain("星河示范科技有限公司"));
       expect(JSON.stringify({ ...sessionStorage })).not.toContain("岚帆示范支付");
       for (let i = 0; i < 4 && !screen.queryByTestId("mask-panel"); i++) {

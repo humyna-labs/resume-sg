@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Dialog } from "../../app/Dialog.tsx";
 import { AiConsentLine } from "../../app/AiConsentLine.tsx";
 import { AiError, callAnthropic } from "../../ai/anthropic.ts";
 import { CUSTOM_CHOICE, MODEL_CHOICES } from "../../ai/settings.ts";
@@ -9,35 +10,20 @@ import type { AiConfig } from "./useAiConfig.ts";
 
 const REL = "noopener noreferrer";
 
-/** Confirm dialog of "Delete all my data". Esc and Cancel close it; the caller returns the focus to the button. */
+/** Confirm dialog of "Delete all my data" on the shared shell. Esc and Cancel close it; focus returns to the opener. */
 export function DeleteDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
   const t = useT();
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    cancelRef.current?.focus();
-  }, []);
-  function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape") onCancel();
-    if (e.key === "Tab") {
-      e.preventDefault();
-      (document.activeElement === cancelRef.current ? confirmRef.current : cancelRef.current)?.focus();
-    }
-  }
   return (
-    <div className="fmodal">
-      <div className="fdialog" role="alertdialog" aria-modal="true" aria-labelledby="ai-delete-ask" onKeyDown={onKey}>
-        <p id="ai-delete-ask">{t("ai.deleteAll.ask")}</p>
-        <div className="frow end">
-          <button type="button" ref={confirmRef} className="btn btn-sm btn-secondary" data-testid="delete-all-confirm" onClick={onConfirm}>
-            {t("ai.deleteAll.yes")}
-          </button>
-          <button type="button" ref={cancelRef} className="btn btn-sm btn-primary" data-testid="delete-all-cancel" onClick={onCancel}>
-            {t("ai.deleteAll.no")}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog
+      destructive
+      title={t("ai.deleteAll")}
+      cancel={{ label: t("ai.deleteAll.no"), testId: "delete-all-cancel" }}
+      main={{ label: t("ai.deleteAll.yes"), testId: "delete-all-confirm" }}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      {t("ai.deleteAll.ask")}
+    </Dialog>
   );
 }
 

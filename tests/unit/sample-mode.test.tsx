@@ -59,6 +59,11 @@ const NOT_INCLUDED = {
 } as const;
 const NAME = { [LABEL1]: "Jamie Lin", [LABEL2]: "王小雨" } as const;
 const SLOT = "jd2cv.session";
+/** #87: the replace-with-sample question on the shell (it replaces window.confirm). */
+const ASK = {
+  en: { title: "Replace your text with the example?", body: "Your own text is in the boxes. The example will replace it.", keep: "Keep my text", use: "Use example" },
+  zh: { title: "用示例替换现在的内容？", body: "输入框里已经有你的内容。换成示例后，你的内容会被替换。", keep: "保留我的内容", use: "换成示例" },
+} as const;
 
 const trigger = (lang: L): HTMLElement => {
   for (const role of ["button", "combobox", "link"] as const) {
@@ -157,9 +162,9 @@ for (const lang of LANGS) {
     for (const label of [LABEL1, LABEL2] as const) {
       it(`choosing "${label}" fills both textareas and sets mode and output language`, () => {
         const sc: SampleCase = caseByLabel(label);
-        vi.spyOn(window, "confirm").mockReturnValue(true);
         renderApp(lang);
         chooseExample(lang, label);
+        expect(screen.queryByRole("alertdialog")).toBeNull(); // no dialog is open
         expect(resumeBox(lang).value).toBe(sc.original);
         goNext();
         expect(jdBox(lang).value).toBe(sc.jd);
@@ -172,35 +177,34 @@ for (const lang of LANGS) {
       });
     }
     it("with both textareas empty it does not ask", () => {
-      const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
       renderApp(lang);
       chooseExample(lang, LABEL1);
-      expect(ask).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alertdialog")).toBeNull(); // no dialog is open
       expect(resumeBox(lang).value).toBe(caseByLabel(LABEL1).original);
     });
-    it("with text in the resume textarea it asks first; Cancel changes nothing", () => {
-      const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    it("with text in the resume textarea it asks first; Keep my text changes nothing", () => {
       renderApp(lang);
       typeInto(resumeBox(lang), "My own resume text.");
       chooseExample(lang, LABEL1);
-      expect(ask).toHaveBeenCalledTimes(1);
-      expect(String(ask.mock.calls[0]?.[0] ?? "").trim()).not.toBe("");
+      const d = screen.getByRole("alertdialog"); // #87: the shell, not window.confirm
+      expect(within(d).getByRole("heading", { name: ASK[lang].title })).toBeTruthy();
+      expect(norm(d.textContent ?? "")).toContain(norm(ASK[lang].body));
+      fireEvent.click(within(d).getByRole("button", { name: ASK[lang].keep }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
       expect(resumeBox(lang).value).toBe("My own resume text.");
       goNext();
       expect(jdBox(lang).value).toBe("");
     });
-    it("with text in the resume textarea, OK replaces both texts", () => {
-      const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
+    it("with text in the resume textarea, Use example replaces both texts", () => {
       renderApp(lang);
       typeInto(resumeBox(lang), "My own resume text.");
       chooseExample(lang, LABEL2);
-      expect(ask).toHaveBeenCalledTimes(1);
+      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: ASK[lang].use }));
       expect(resumeBox(lang).value).toBe(caseByLabel(LABEL2).original);
       goNext();
       expect(jdBox(lang).value).toBe(caseByLabel(LABEL2).jd);
     });
     it("with text only in the job description it still asks", () => {
-      const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
       renderApp(lang);
       typeInto(resumeBox(lang), "My own resume text.");
       goNext();
@@ -208,7 +212,9 @@ for (const lang of LANGS) {
       fireEvent.click(backBtn(lang));
       typeInto(resumeBox(lang), "  ");
       chooseExample(lang, LABEL1);
-      expect(ask).toHaveBeenCalledTimes(1);
+      const d = screen.getByRole("alertdialog");
+      fireEvent.click(within(d).getByRole("button", { name: ASK[lang].keep }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
       expect(resumeBox(lang).value).toBe("  ");
     });
   });

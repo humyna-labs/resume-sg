@@ -39,6 +39,18 @@ const appKeys = (s: Storage) => Object.keys(s).filter((k) => k.startsWith("jd2cv
 const clearBtn = (lang: L, root: HTMLElement = main()) => within(root).getByRole("button", { name: T[lang].clear });
 const delBtn = (lang: L, root: HTMLElement = main()) => within(root).getByRole("button", { name: T[lang].del });
 const note = () => screen.getByTestId("autosave-note");
+/** #87: Clear all confirms first on the shell: title, body ending with the API key sentence, Clear (btn-danger), first focus on Cancel. */
+function confirmClear(lang: L, withKey = false) {
+  const d = dialog() as HTMLElement;
+  expect(d).not.toBeNull();
+  expect(within(d).getByRole("heading", { name: lang === "en" ? "Clear everything?" : "清除全部内容？" })).toBeTruthy();
+  const tail = withKey ? (lang === "en" ? "You'll be asked about the API key next." : "API key 会另外问你。") : lang === "en" ? "Your API key stays." : "API key 不受影响。";
+  expect(norm(d.textContent ?? "")).toContain(tail);
+  const ok = within(d).getByRole("button", { name: lang === "en" ? "Clear" : "清除" });
+  expect(ok.classList.contains("btn-danger")).toBe(true);
+  expect(document.activeElement).toBe(within(d).getByRole("button", { name: lang === "en" ? "Cancel" : "取消" }));
+  fireEvent.click(ok);
+}
 const stepNo = () => Number(currentStep());
 
 async function toResult(lang: L, opts: Parameters<typeof generateResult>[2] = {}) {
@@ -104,10 +116,14 @@ for (const lang of ["en", "zh"] as const) {
       expect(delBtn(lang)).toBeTruthy();
       expect(dialog()).toBeNull();
     });
-    it("Clear all clears every jd2cv. entry of the tab and the page at once, back to step 1", async () => {
+    it("Clear all clears every jd2cv. entry of the tab and the page at once, back to step 1, after the confirm", async () => {
       await toResult(lang);
       sessionStorage.setItem("jd2cv.other", "x");
-      fireEvent.click(clearBtn(lang, note()));
+      const opener = clearBtn(lang, note());
+      opener.focus();
+      fireEvent.click(opener);
+      expect(sessionStorage.getItem(SLOT)).not.toBeNull(); // nothing happens before the confirm
+      confirmClear(lang);
       expect(dialog()).toBeNull(); // no remembered key: no question
       expect(appKeys(sessionStorage)).toEqual([]);
       expect(currentStep()).toBe("1");
@@ -118,9 +134,12 @@ for (const lang of ["en", "zh"] as const) {
       setKey(FAKE_KEY, true);
       await toResult(lang, { key: null });
       fireEvent.click(clearBtn(lang, note()));
+      confirmClear(lang, true);
       const d = dialog();
       expect(d).not.toBeNull();
       expect(norm(d?.textContent ?? "")).toContain(norm(t.keyAsk));
+      expect(document.activeElement).toBe(within(d as HTMLElement).getByTestId("clear-key-keep"));
+      expect(within(d as HTMLElement).getByTestId("clear-key-confirm").classList.contains("btn-danger")).toBe(true);
       fireEvent.click(within(d as HTMLElement).getByTestId("clear-key-keep"));
       expect(appKeys(sessionStorage)).toEqual([]);
       expect(isRemembered()).toBe(true);
@@ -131,6 +150,7 @@ for (const lang of ["en", "zh"] as const) {
       setKey(FAKE_KEY, true);
       await toResult(lang, { key: null });
       fireEvent.click(clearBtn(lang, note()));
+      confirmClear(lang, true);
       fireEvent.click(within(dialog() as HTMLElement).getByTestId("clear-key-confirm"));
       expect(appKeys(sessionStorage)).toEqual([]);
       expect(appKeys(localStorage)).toEqual([]);
@@ -140,11 +160,17 @@ for (const lang of ["en", "zh"] as const) {
       setKey(FAKE_KEY, true);
       await toResult(lang, { key: null });
       const before = sessionStorage.getItem(SLOT);
-      fireEvent.click(delBtn(lang));
+      const opener = delBtn(lang);
+      opener.focus();
+      fireEvent.click(opener);
       const d = dialog() as HTMLElement;
-      expect(within(d).getByTestId("delete-all-confirm")).toBeTruthy();
+      expect(within(d).getByTestId("delete-all-confirm").classList.contains("btn-danger")).toBe(true);
+      expect(document.activeElement).toBe(within(d).getByTestId("delete-all-cancel"));
+      const bs = within(d).getAllByRole("button");
+      expect(bs[bs.length - 2]).toBe(within(d).getByTestId("delete-all-cancel"));
       fireEvent.click(within(d).getByTestId("delete-all-cancel"));
       expect(dialog()).toBeNull();
+      expect(document.activeElement).toBe(opener);
       expect(stepNo()).toBe(5);
       expect(getKey()).toBe(FAKE_KEY);
       expect(localStorage.getItem(KEY_SLOT)).toBe(FAKE_KEY);
@@ -197,11 +223,15 @@ for (const lang of ["en", "zh"] as const) {
     it("it asks with the same confirm dialog; Cancel changes nothing", async () => {
       startFlow(lang, { stopAt: 4 });
       await waitFor(() => expect(sessionStorage.getItem(SLOT)).not.toBeNull(), { timeout: 3000 });
-      fireEvent.click(delBtn(lang, row()));
+      const opener = delBtn(lang, row());
+      opener.focus();
+      fireEvent.click(opener);
       const d = dialog() as HTMLElement;
-      expect(within(d).getByTestId("delete-all-confirm")).toBeTruthy();
+      expect(within(d).getByTestId("delete-all-confirm").classList.contains("btn-danger")).toBe(true);
+      expect(document.activeElement).toBe(within(d).getByTestId("delete-all-cancel"));
       fireEvent.click(within(d).getByTestId("delete-all-cancel"));
       expect(dialog()).toBeNull();
+      expect(document.activeElement).toBe(opener);
       expect(getKey()).toBe(FAKE_KEY);
       expect(stepNo()).toBe(4);
     });
@@ -227,10 +257,11 @@ for (const lang of ["en", "zh"] as const) {
       expect(text).toContain(norm(NOTE[lang]));
       expect(text).toContain(norm(EDITOR_SENTENCE[lang]));
     });
-    it("has a Clear all button next to the autosave note that clears the tab's data and goes back to step 1", async () => {
+    it("has a Clear all button next to the autosave note that clears the tab's data and goes back to step 1, after the confirm", async () => {
       await toEditor(lang);
       sessionStorage.setItem("jd2cv.other", "x");
       fireEvent.click(clearBtn(lang));
+      confirmClear(lang);
       expect(dialog()).toBeNull();
       expect(appKeys(sessionStorage)).toEqual([]);
       await waitFor(() => expect(screen.queryByTestId("resume-editor")).toBeNull());
@@ -243,6 +274,7 @@ for (const lang of ["en", "zh"] as const) {
       fireEvent.click(within(main()).getByRole("button", { name: TXT[lang].editResult }));
       await waitFor(() => expect(screen.getByTestId("resume-editor")).toBeTruthy());
       fireEvent.click(clearBtn(lang));
+      confirmClear(lang, true);
       const d = dialog();
       expect(d).not.toBeNull();
       expect(norm(d?.textContent ?? "")).toContain(norm(t.keyAsk));
@@ -252,8 +284,14 @@ for (const lang of ["en", "zh"] as const) {
     it("the editor's own Clear still clears only the editor: the session and the result stay", async () => {
       await toEditor(lang);
       const before = sessionStorage.getItem(SLOT);
-      vi.spyOn(window, "confirm").mockReturnValue(true);
       fireEvent.click(within(screen.getByTestId("resume-editor")).getByRole("button", { name: t.edClear }));
+      const ask = dialog() as HTMLElement; // the shell with the editor's confirm text, first focus on Cancel
+      expect(ask).not.toBeNull();
+      const btnsIn = within(ask).getAllByRole("button");
+      expect(document.activeElement).toBe(btnsIn[btnsIn.length - 2]);
+      expect((btnsIn[btnsIn.length - 1] as HTMLElement).classList.contains("btn-danger")).toBe(true);
+      fireEvent.click(btnsIn[btnsIn.length - 1] as HTMLElement);
+      expect(dialog()).toBeNull();
       expect(screen.getByTestId("resume-editor")).toBeTruthy();
       expect(sessionStorage.getItem(SLOT)).toBe(before);
       expect(getKey()).toBe(FAKE_KEY);

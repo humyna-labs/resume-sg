@@ -1,9 +1,9 @@
 // resume-sg#73 (example deep link) criteria 1 to 6 (unit, both ids, both languages). Synthetic data, fake fetch only.
 //
 // Hooks: the wizard hooks of tests/unit/flow-helpers.tsx, as in tests/unit/sample-mode.test.tsx. The loader reads
-// `sample=<id>` from the address on the app page, loads the case like "Try an example" (window.confirm when a
-// textarea has text), then removes `sample` from the address with history.replaceState. It never generates.
-import { cleanup, render, screen, within } from "@testing-library/react";
+// `sample=<id>` from the address on the app page, loads the case like "Try an example" (the shell's alertdialog
+// "Replace your text with the example?" when a textarea has text, #87), then removes `sample` from the address with history.replaceState. It never generates.
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/App.tsx";
 import { parseRoute } from "../../src/app/route.ts";
@@ -29,6 +29,11 @@ const MODES = {
   zh: [/^均衡$/, /^突出成果$/],
 } as const;
 const SLOT = "jd2cv.session";
+/** #87: the replace-with-sample question on the shell (it replaces window.confirm). */
+const ASK = {
+  en: { title: "Replace your text with the example?", keep: "Keep my text", use: "Use example" },
+  zh: { title: "用示例替换现在的内容？", keep: "保留我的内容", use: "换成示例" },
+} as const;
 const OWN_RESUME = "My own resume text.";
 const OWN_JD = "My own job description.";
 interface Case {
@@ -132,7 +137,6 @@ for (const lang of ["en", "zh"] as const) {
     for (const bad of ["x", "1", "2", "", "BACKEND-EN", "backend-en,growth-zh"]) {
       it(`#/app?sample=${bad} opens the app as usual: nothing loaded, no error, address cleaned`, () => {
         const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
-        const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
         open(lang, `#/app?sample=${encodeURIComponent(bad)}`);
         expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(lang === "en" ? "Tailor your resume" : "定制你的简历");
         expect(resumeBox(lang).value).toBe("");
@@ -141,27 +145,27 @@ for (const lang of ["en", "zh"] as const) {
         goNext();
         expect(jdBox(lang).value).toBe("");
         expect(within(main()).queryAllByRole("alert")).toHaveLength(0);
-        expect(ask).not.toHaveBeenCalled();
+        expect(screen.queryByRole("alertdialog")).toBeNull(); // no dialog is open
         expect(err).not.toHaveBeenCalled();
         expect(hasSample()).toBe(false);
         expect(fetchSpy).not.toHaveBeenCalled();
       });
     }
     it("an unknown id with the user's own text keeps it and does not ask", async () => {
-      const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
       await openWithOwnText(lang, "#/app?sample=x");
       expect(resumeBox(lang).value).toBe(OWN_RESUME);
-      expect(ask).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alertdialog")).toBeNull(); // no dialog is open
       expect(hasSample()).toBe(false);
     });
   });
 
   describe(`criteria 4 and 5: text already in a textarea, ${lang}`, () => {
-    it("Cancel keeps the user's own text, and the address loses sample", async () => {
-      const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    it("Keep my text keeps the user's own text, and the address loses sample", async () => {
       await openWithOwnText(lang, "#/app?sample=backend-en");
-      expect(ask).toHaveBeenCalledTimes(1);
-      expect(String(ask.mock.calls[0]?.[0] ?? "").trim()).not.toBe("");
+      const d = await screen.findByRole("alertdialog"); // #87: the shell, opened from a mount effect
+      expect(within(d).getByRole("heading", { name: ASK[lang].title })).toBeTruthy();
+      fireEvent.click(within(d).getByRole("button", { name: ASK[lang].keep }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
       expect(resumeBox(lang).value).toBe(OWN_RESUME);
       goNext();
       expect(jdBox(lang).value).toBe(OWN_JD);
@@ -169,10 +173,9 @@ for (const lang of ["en", "zh"] as const) {
       expect(screen.queryByTestId("tailor-result")).toBeNull();
       expect(fetchSpy).not.toHaveBeenCalled();
     });
-    it("OK loads the case over both texts, and the address loses sample", async () => {
-      const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
+    it("Use example loads the case over both texts, and the address loses sample", async () => {
       await openWithOwnText(lang, "#/app?sample=growth-zh");
-      expect(ask).toHaveBeenCalledTimes(1);
+      fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: ASK[lang].use }));
       const sc = caseById("growth-zh");
       expect(resumeBox(lang).value).toBe(sc.original);
       goNext();
@@ -181,10 +184,9 @@ for (const lang of ["en", "zh"] as const) {
       expect(screen.queryByTestId("tailor-result")).toBeNull();
       expect(fetchSpy).not.toHaveBeenCalled();
     });
-    it("a reload after Cancel neither asks nor loads", async () => {
-      const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    it("a reload after Keep my text neither asks nor loads", async () => {
       await openWithOwnText(lang, "#/app?sample=backend-en");
-      expect(ask).toHaveBeenCalledTimes(1);
+      fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: ASK[lang].keep }));
       const hashAfter = window.location.hash || "#/app";
       expect(hashAfter).not.toMatch(/sample/i);
       const saved = JSON.parse(sessionStorage.getItem(SLOT) as string) as Record<string, unknown>;
@@ -193,7 +195,7 @@ for (const lang of ["en", "zh"] as const) {
       sessionStorage.setItem(SLOT, JSON.stringify(saved));
       open(lang, hashAfter);
       // The autosave is debounced, so the restored step may be 1 or 2: check only that the case was not loaded and no second prompt.
-      expect(ask).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("alertdialog")).toBeNull(); // no second question
       const values = [...document.querySelectorAll("textarea")].map((t) => t.value);
       expect(values).toContain(OWN_RESUME);
       expect(values).not.toContain(caseById("backend-en").original);

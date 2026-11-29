@@ -1,6 +1,7 @@
 // resume-sg#31 (session-autosave) criteria 2, 3, 4, 8a and 9 end to end. Synthetic data, fake keys.
 // Screenshots go to test-results/. Hooks: see tests/unit/session-autosave.test.tsx (Clear all control,
 // data-testid="clear-key-confirm" / "clear-key-keep" in the remembered-key dialog) and tests/unit/flow-helpers.tsx.
+// #87: Clear all first opens the shell's confirm ("Clear everything?", Cancel / Clear); the key question follows it.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { JD_EN, ORIGINAL_EN, apiBody, redOutput } from "../fixtures/tailor-flow.ts";
@@ -143,14 +144,19 @@ test.describe("session autosave e2e", () => {
     const clear = page.getByRole("main").getByRole("button", { name: /^Clear all$/ }).or(page.getByRole("main").getByRole("link", { name: /^Clear all$/ }));
     await clear.first().click();
     const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog"));
-    await expect(dialog).toContainText("Also delete the key remembered on this device?");
+    // #87: Clear all confirms first on the shell, then (a key is remembered) the key question
+    await expect(dialog).toContainText("Clear everything?");
     await page.screenshot({ path: "test-results/session-clear-all-confirm.png", fullPage: true });
+    await dialog.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(dialog).toContainText("Also delete the key remembered on this device?");
+    await page.screenshot({ path: "test-results/session-clear-all-key-question.png", fullPage: true });
     await dialog.getByTestId("clear-key-keep").click();
     await expect(page.getByLabel(/^Your current resume/)).toHaveValue("");
     expect(await page.evaluate(() => sessionStorage.getItem("jd2cv.session"))).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem("jd2cv.apiKey"))).toBe(KEY);
     await page.getByLabel(/^Your current resume/).fill(ORIGINAL_EN);
     await clear.first().click();
+    await dialog.getByRole("button", { name: "Clear", exact: true }).click();
     await dialog.getByTestId("clear-key-confirm").click();
     expect(await page.evaluate(() => localStorage.getItem("jd2cv.apiKey"))).toBeNull();
     expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("jd2cv.")))).toEqual([]);
