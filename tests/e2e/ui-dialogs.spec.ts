@@ -6,15 +6,16 @@
 // No real AI call: the Anthropic endpoint is faked; the key is a fake remembered key.
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import { apiBody, emptyOutput, validOutput } from "../fixtures/tailor-flow.ts";
+import { JD_EN, ORIGINAL_EN, apiBody, emptyOutput, validOutput } from "../fixtures/tailor-flow.ts";
 
 const API = "https://api.anthropic.com/v1/messages";
 const KEY = "sk-ant-fakekey-abcd3f9a";
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, OPTIONS" };
 const LOCALE = { en: "en-US", zh: "zh-CN" } as const;
 const WIDTHS = [1440, 390, 360] as const;
-const RESUME = "Sam Sample, backend engineer. Built a billing service for example customers.";
-const JD = "Backend engineer for a payments team. Requirements: Java, SQL, 3 years of experience.";
+// validOutput() is a faithful output for ORIGINAL_EN, so the result page has no red items and Save as PDF stays enabled.
+const RESUME = ORIGINAL_EN;
+const JD = JD_EN;
 
 const T = {
   en: {
