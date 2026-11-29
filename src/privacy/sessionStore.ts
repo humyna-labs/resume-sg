@@ -22,7 +22,7 @@ export interface SessionResult {
   /** The match analysis (resume-sg#48): the checked output and how many items the code check removed. */
   match?: { output: MatchOutput; dropped: number };
   /** What the result was generated from, so that its checks still match after the inputs were edited. */
-  base?: { original: string; jd: string; lang: OutputLang; mode: TailorMode; model: string };
+  base?: { original: string; jd: string; lang: OutputLang; mode: TailorMode; model: string; rows?: MaskRow[] };
 }
 
 export interface Session {
@@ -65,7 +65,9 @@ function validResult(r: unknown): boolean {
   }
   if (r.base === undefined) return true;
   const b = r.base;
-  return isObj(b) && isStr(b.original) && isStr(b.jd) && (b.lang === "en" || b.lang === "zh") && MODES.includes(b.mode as string) && isStr(b.model);
+  return (
+    isObj(b) && isStr(b.original) && isStr(b.jd) && (b.lang === "en" || b.lang === "zh") && MODES.includes(b.mode as string) && isStr(b.model) && (b.rows === undefined || validRows(b.rows))
+  );
 }
 
 function validRows(v: unknown): boolean {

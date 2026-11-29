@@ -370,6 +370,8 @@ const zhStrings: Omit<Dict, "rich"> = {
   "mask.preview.close": "关闭 ✕",
   "mask.preview.ok": "好的",
   "mask.err.input": "你的简历或职位描述里已经有看起来像名字代号的文字，例如 [[COMPANY_1]]。请先删掉它；没有发送任何内容。",
+  "mask.err.notSent": "没有发送：名称表第 {n} 行的名字没有替换干净，请检查它在简历或职位描述里的写法。",
+  "mask.err.invalid": "名称表第 {n} 行无效：{reason} 改好或删掉这一行才能继续。",
   "mask.name.wrote": "名称由 AI 改写为 {name}，请核对",
   "mask.name.add": "加入名称表",
   "wz.sr.result": "你的定制简历",
