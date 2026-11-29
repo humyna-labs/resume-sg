@@ -86,7 +86,8 @@ function expectShell(d: HTMLElement, o: { destructive: boolean; opener?: HTMLEle
     expect(b.classList.contains("btn")).toBe(true);
     expect(b.classList.contains("btn-sm")).toBe(false);
   }
-  expect(document.activeElement).toBe(o.destructive ? cancel : ok);
+  const first = document.activeElement as HTMLElement;
+  expect(first).toBe(o.destructive ? cancel : ok);
   // Tab stays inside; Shift+Tab from the first wraps to the last
   const f = Array.from(d.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]")).filter(
     (e) => e.getAttribute("tabindex") !== "-1" && !(e as HTMLButtonElement).disabled,
@@ -96,6 +97,8 @@ function expectShell(d: HTMLElement, o: { destructive: boolean; opener?: HTMLEle
   expect(document.activeElement).toBe(f[0]);
   fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Tab", shiftKey: true });
   expect(document.activeElement).toBe(f[f.length - 1]);
+  // leave focus where the dialog put it, so callers can assert on it afterwards
+  first.focus();
 }
 const esc = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
