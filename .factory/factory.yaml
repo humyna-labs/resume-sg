@@ -20,6 +20,11 @@ high_risk_paths:
   - src/ai/**
   - src/features/ai-settings/**
   - src/contracts/**
+  - src/features/tailor/**
+  - src/export/**
+  - src/examples/**
+  - src/app/route.ts
+  - src/i18n/**
   - index.html
   - vite.config.ts
   - pnpm-workspace.yaml

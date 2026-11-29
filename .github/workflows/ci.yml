@@ -13,6 +13,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   gates:
-    uses: humyna-labs/factory/.github/workflows/gates.yml@v1
+    uses: humyna-labs/factory/.github/workflows/gates.yml@a4f635558670e13a5329f19255783c4b1a791a82  # v1, pinned (security review R1-8 / SEC-09)
     with:
-      factory-ref: v1
+      factory-ref: a4f635558670e13a5329f19255783c4b1a791a82

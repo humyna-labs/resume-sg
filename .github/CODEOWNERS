@@ -11,6 +11,11 @@
 /src/ai/             @humyna
 /src/features/ai-settings/ @humyna
 /src/contracts/      @humyna
+/src/features/tailor/ @humyna
+/src/export/         @humyna
+/src/examples/       @humyna
+/src/app/route.ts    @humyna
+/src/i18n/           @humyna
 /index.html          @humyna
 /vite.config.ts      @humyna
 /pnpm-workspace.yaml @humyna
