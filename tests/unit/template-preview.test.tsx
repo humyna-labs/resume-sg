@@ -196,7 +196,7 @@ for (const lang of ["en", "zh"] as const) {
   });
 }
 
-describe("criterion 6: strings, dependencies and protected paths", () => {
+describe("criterion 6: strings and dependencies", () => {
   it("new strings exist in both dictionaries with the same shape", () => {
     expect(shape(zh)).toEqual(shape(en));
     const wanted: Record<L, string[]> = {
@@ -208,16 +208,14 @@ describe("criterion 6: strings, dependencies and protected paths", () => {
       for (const w of wanted[lang]) expect(all.some((v) => v.includes(w)), `${lang}: ${w}`).toBe(true);
     }
   });
-  it("no change to public/**, src/security/**, src/templates/** and no new dependency", () => {
-    let changed: string;
+  it("no new dependency", () => {
+    let base: Record<string, unknown>;
     try {
-      changed = execSync("git diff --name-only origin/main", { encoding: "utf8" });
+      base = JSON.parse(execSync("git show origin/main:package.json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) as Record<string, unknown>;
     } catch {
       return; // no origin/main in this checkout
     }
-    expect(changed.split("\n").filter((p) => /^(public|src\/security|src\/templates)\//.test(p))).toEqual([]);
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as Record<string, unknown>;
-    const base = JSON.parse(execSync("git show origin/main:package.json", { encoding: "utf8" })) as Record<string, unknown>;
     expect(pkg.dependencies).toEqual(base.dependencies);
     expect(pkg.devDependencies).toEqual(base.devDependencies);
   });

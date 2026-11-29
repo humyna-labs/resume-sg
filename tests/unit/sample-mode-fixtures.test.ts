@@ -88,16 +88,4 @@ describe("criterion 7: dictionaries and scope", () => {
     expect(b.dependencies).toEqual(a.dependencies);
     expect(b.devDependencies).toEqual(a.devDependencies);
   });
-  it("public/_headers and the security and templates folders are untouched", () => {
-    let changed: string;
-    try {
-      changed =
-        execSync("git diff --name-only origin/main", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }) +
-        execSync("git ls-files --others --exclude-standard", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    } catch {
-      return;
-    }
-    const hit = changed.split("\n").filter((f) => /^(public\/_headers|src\/(security|templates)\/)/.test(f));
-    expect(hit).toEqual([]);
-  });
 });

@@ -17,11 +17,11 @@
 //     null when the row may be added; otherwise a plain message in both languages (21st row, written shorter than 2 or
 //     longer than 80 characters after trimming, case-insensitive duplicate of an existing written).
 //   findTokenLike(text: string) -> string[]   // every token-like string: exact tokens and the near misses of section 3
-//   unmaskOutput(output, masked /* the maskInputs result */) -> { output, problems: string[] }
+//   unmaskOutput(output, masked /* the maskInputs result */) -> { output, problems: { path: string; code: string }[] }
 //     Walks every string value of any JSON-like value (keys are never changed). In values under a key named "source",
 //     and in the quote fields "jdQuote" and "evidenceQuote", a token becomes the row's "written"; everywhere else it
 //     becomes "showAs" when set, otherwise "written". A token-like string that is not one of masked.tokens, written
-//     exactly, is a problem: one "path: message" line per place, the path in the same notation as the tailor
+//     exactly, is a problem: one { path, code: "token" } per place (resume-sg#84), the path in the same notation as the tailor
 //     validator ("resume.experience[0].company"); the output is then not trustworthy and the caller retries.
 // Synthetic data only.
 import { describe, expect, it } from "vitest";
@@ -235,7 +235,7 @@ describe("criterion 11 and 12: coming back", () => {
     o.resume.experience[0]!.company = `Worked at ${bad}`;
     const { problems } = unmaskOutput(o, masked());
     expect(problems.length).toBeGreaterThan(0);
-    expect(problems.some((p) => p.startsWith("resume.experience[0].company:"))).toBe(true);
+    expect(problems.some((p) => p.path === "resume.experience[0].company" && p.code === "token")).toBe(true);
   });
   it("an exact token that was sent is not a problem", () => {
     expect(unmaskOutput(out(), masked()).problems).toEqual([]);
