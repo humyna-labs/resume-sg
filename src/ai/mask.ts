@@ -51,11 +51,10 @@ const ZH_TYPES = "人名|公司|学校|其他";
 const BRACKETS = "\\[\\](){}【】〔〕〈〉《》「」『』<>";
 const OPEN = `[${BRACKETS}]`;
 const START = "(?<![A-Za-z0-9])";
-/** Token-like: a type name with a number in brackets; an English type name joined by _ or -; ALL CAPS joined by spaces. */
+/** Token-like: a type name with a number between brackets (one or more each side); an English type name joined by _ or -; ALL CAPS joined by spaces. */
 const TOKEN_LIKE = new RegExp(
   [
-    `${START}${OPEN}+\\s*(?:${EN_ANY}|${ZH_TYPES})[ _-]*\\d+\\s*${OPEN}*`,
-    `${START}(?:${EN_ANY}|${ZH_TYPES})[ _-]*\\d+\\s*${OPEN}+`,
+    `${START}${OPEN}+\\s*(?:${EN_ANY}|${ZH_TYPES})[ _-]*\\d+\\s*${OPEN}+`,
     `${START}(?:${EN_ANY}) *[_-][ _-]*\\d+`,
     `${START}(?:${EN_UPPER}) +\\d+`,
   ].join("|"),
