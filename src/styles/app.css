@@ -2137,6 +2137,7 @@ a.card {
 @media (max-width: 640px) {
   .wz-result .frow .btn,
   .wz-result .ftoolbar .btn,
+  .dlg-head .btn,
   .dlg-foot .btn {
     min-height: 44px;
   }
