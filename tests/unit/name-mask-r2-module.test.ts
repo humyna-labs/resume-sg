@@ -96,16 +96,19 @@ describe("criterion 6: the one-character message", () => {
   });
 });
 
-describe("criterion 8: token-like text, NFKC, case-insensitive, spaces, brackets of any width", () => {
+describe("criterion 8 (#91 rule): token-like = bracketed, or joined by _ or -, or upper case with a space; NFKC; any bracket width", () => {
   const LIKE = [
     "company_1", "［［COMPANY 1］］", "[ COMPANY 1 ]", "[[COMPANY_ 1]]", "COMPANY-1", "【公司1】", "（school 2）", "[[person_3]]",
-    "Other 4", "COMPANY - 1", "(Person_2)", "［人名 1］", "ＣＯＭＰＡＮＹ＿１",
+    "COMPANY 1", "Company-1", "COMPANY - 1", "(Person_2)", "［人名 1］", "ＣＯＭＰＡＮＹ＿１",
   ];
   it.each(LIKE)("findTokenLike and hasTokenLike see %s", (t) => {
     expect(findTokenLike(`x ${t} y`).length).toBeGreaterThan(0);
     expect(hasTokenLike({ a: [`x ${t} y`] })).toBe(true);
   });
-  it.each(["company", "[[note]]", "[1]", "COMPANY_", "companies 1", "ordinary text 12"])("%s is not token-like", (t) => {
+  it.each([
+    "company", "[[note]]", "[1]", "COMPANY_", "companies 1", "ordinary text 12",
+    "Other 4", "负责其他3个系统", "公司10个项目", "去了公司2年", "and other 2 teams", "Company 1 owned it",
+  ])("%s is not token-like", (t) => {
     expect(findTokenLike(t)).toEqual([]);
   });
   const sent = (originals: string[]) => maskInputs(originals, [{ type: "company", written: "Acme" }]);
