@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CUSTOM_CHOICE, MODEL_CHOICES } from "../../ai/settings.ts";
 import { useT } from "../../i18n/index.ts";
-import { AiSettings } from "../ai-settings/AiSettings.tsx";
+import { AiSettings, DeleteDialog } from "../ai-settings/AiSettings.tsx";
 import type { AiConfig } from "../ai-settings/useAiConfig.ts";
 
 const mask = (key: string): string => `${key.startsWith("sk-ant-") ? "sk-ant-" : ""}••••••••${key.slice(-4)}`;
@@ -13,6 +13,7 @@ const mask = (key: string): string => `${key.startsWith("sk-ant-") ? "sk-ant-" :
 export function KeyArea({ cfg, onDeleteAll }: { cfg: AiConfig; onDeleteAll?: () => void }) {
   const t = useT();
   const [compact, setCompact] = useState(() => cfg.key !== "" && !cfg.remember);
+  const [confirming, setConfirming] = useState(false);
   if (!compact) {
     return (
       <div data-testid="key-row">
@@ -51,6 +52,21 @@ export function KeyArea({ cfg, onDeleteAll }: { cfg: AiConfig; onDeleteAll?: () 
         </select>
       </div>
       <p className="fsmall">{t("flow.key.note")}</p>
+      <div className="test-row">
+        <button type="button" className="btn btn-sm btn-secondary" onClick={() => setConfirming(true)}>
+          {t("ai.deleteAll")}
+        </button>
+      </div>
+      {confirming ? (
+        <DeleteDialog
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            if (onDeleteAll) onDeleteAll();
+            else cfg.forgetKey();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -2044,3 +2044,8 @@ a.card {
 .pdfguide .pvfoot {
   justify-content: flex-end;
 }
+
+[data-testid="autosave-note"] {
+  max-width: 860px;
+  margin-inline: auto;
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { StrKey } from "../../i18n/en.ts";
 import { useT } from "../../i18n/index.ts";
 import * as ed from "../../resume/edit.ts";
@@ -113,7 +113,7 @@ function StringList({
   );
 }
 
-export function ResumeEditor({ initial, openItems = 0 }: { initial?: Resume; openItems?: number }) {
+export function ResumeEditor({ initial, openItems = 0, note }: { initial?: Resume; openItems?: number; note?: ReactNode }) {
   const t = useT();
   const [r, setR] = useState<Resume>(() => initial ?? emptyResume());
   const apply = (f: (r: Resume) => Resume) => setR((cur) => f(cur));
@@ -134,7 +134,7 @@ export function ResumeEditor({ initial, openItems = 0 }: { initial?: Resume; ope
               {t("ed.clear")}
             </button>
           </div>
-          <p className="field-hint">{t("ed.memory")}</p>
+          {note}
         </div>
 
         <section className="card">

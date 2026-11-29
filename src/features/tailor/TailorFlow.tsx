@@ -12,6 +12,7 @@ import { DEFAULT_MODEL, MODEL_CHOICES } from "../../ai/settings.ts";
 import type { Decision, Finding, TailorOutput } from "../../ai/types.ts";
 import { EXAMPLE_MODEL, SAMPLE_CASES, matchingCase } from "../../examples/index.ts";
 import type { SampleCase } from "../../examples/index.ts";
+import { DeleteDialog } from "../ai-settings/AiSettings.tsx";
 import type { StrKey } from "../../i18n/en.ts";
 import { useLang, useT } from "../../i18n/index.ts";
 import { clearAll, clearSession, loadSession, saveSession } from "../../privacy/sessionStore.ts";
@@ -345,6 +346,7 @@ export function TailorFlow() {
   const [phase, setPhase] = useState<Phase>(start.wizard.step === 5 && start.result ? "result" : "input");
   const [interrupted, setInterrupted] = useState(start.interrupted);
   const [askKey, setAskKey] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const [error, setError] = useState<StrKey | null>(null);
   const [details, setDetails] = useState<{ cause: string; tokens: number | null } | null>(null);
   const [chars, setChars] = useState(0);
@@ -662,13 +664,42 @@ export function TailorFlow() {
 
   const shown = fit?.shown ?? null;
 
+  const autosaveNote = (extra?: ReactNode) => (
+    <p className="fsmall fcenter" data-testid="autosave-note">
+      {t("wz.autosave.note")}{" "}
+      <button type="button" className="btn btn-sm btn-ghost" onClick={() => clearEverything()}>
+        {t("wz.clearAll")}
+      </button>
+      {extra}
+    </p>
+  );
+  const keyDialog = askKey ? (
+    <KeyDialog
+      onKeep={() => setAskKey(false)}
+      onDelete={() => {
+        cfg.forgetKey();
+        setAskKey(false);
+      }}
+    />
+  ) : null;
+
   if (phase === "editing" && editing) {
     return (
       <div className="fedit">
         <button type="button" className="btn btn-sm btn-secondary" onClick={() => setPhase("result")}>
           {t("flow.back")}
         </button>
-        <ResumeEditor initial={editing} openItems={result ? unresolvedCount(result.findings, decisions) : 0} />
+        <ResumeEditor
+          initial={editing}
+          openItems={result ? unresolvedCount(result.findings, decisions) : 0}
+          note={
+            <>
+              {autosaveNote()}
+              <p className="field-hint">{t("ed.notSaved")}</p>
+            </>
+          }
+        />
+        {keyDialog}
       </div>
     );
   }
@@ -915,6 +946,24 @@ export function TailorFlow() {
           />
         </div>
         {matchAsking && matchRunning ? <CancelDialog onKeep={() => setMatchAsking(false)} onConfirm={stopMatch} /> : null}
+        {autosaveNote(
+          <>
+            {" "}
+            <button type="button" className="btn btn-sm btn-secondary" onClick={() => setAskDelete(true)}>
+              {t("ai.deleteAll")}
+            </button>
+          </>,
+        )}
+        {askDelete ? (
+          <DeleteDialog
+            onCancel={() => setAskDelete(false)}
+            onConfirm={() => {
+              setAskDelete(false);
+              clearEverything(true);
+            }}
+          />
+        ) : null}
+        {keyDialog}
       </div>
     );
   }
@@ -950,21 +999,8 @@ export function TailorFlow() {
           </>
         ) : null}
       </section>
-      <p className="fsmall fcenter" data-testid="autosave-note">
-        {t("wz.autosave.note")}{" "}
-        <button type="button" className="btn btn-sm btn-ghost" onClick={() => clearEverything()}>
-          {t("wz.clearAll")}
-        </button>
-      </p>
-      {askKey ? (
-        <KeyDialog
-          onKeep={() => setAskKey(false)}
-          onDelete={() => {
-            cfg.forgetKey();
-            setAskKey(false);
-          }}
-        />
-      ) : null}
+      {autosaveNote()}
+      {keyDialog}
     </div>
   );
 }
