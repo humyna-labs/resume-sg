@@ -302,7 +302,7 @@ for (const lang of ["en", "zh"] as const) {
       expect(modelInput(lang).value).toBe("claude-sonnet-5-5");
     });
 
-    it.each(["a", "-abc", "Claude-Sonnet", "has space", "a".repeat(65), "bad/id", ""])(
+    it.each(["a", "-abc", "Claude-Sonnet", "has space", "a".repeat(65), "bad/id", "", "example"])(
       `criterion 6: invalid model id %j shows an inline error and disables Test connection`,
       (id) => {
         const f = vi.fn(async () => resp(200, OK));

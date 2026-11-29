@@ -1,4 +1,6 @@
-export type AiErrorKind = "auth" | "billing" | "permission" | "rate" | "server" | "network" | "bad-response" | "http";
+import { holdsKey } from "./keyGuard.ts";
+
+export type AiErrorKind = "key-in-text" | "fence" | "auth" | "billing" | "permission" | "rate" | "server" | "network" | "bad-response" | "http";
 
 /** An AI call failure. The message is fixed text per kind and never contains the key. */
 export class AiError extends Error {
@@ -45,6 +47,8 @@ type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
 export async function callAnthropic(req: AnthropicRequest): Promise<AnthropicResult> {
+  // The key guard: every string of the body (the key in the x-api-key header is not part of it). Nothing is sent on a hit.
+  if ([req.model, req.system, req.user].some((s) => holdsKey(s, req.key))) throw new AiError("key-in-text");
   const doFetch: typeof fetch = req.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   const init: RequestInit = {
     method: "POST",

@@ -6,6 +6,8 @@ import type { MaskRow } from "../ai/mask.ts";
 import type { OutputLang, TailorMode } from "../ai/tailor.ts";
 import { matchProblems } from "../ai/match.ts";
 import type { Decision, MatchOutput, TailorOutput } from "../ai/types.ts";
+import { SUBSTRING_MIN, valueHoldsKey } from "../ai/keyGuard.ts";
+import { EXAMPLE_MODEL } from "../examples/index.ts";
 import { clearKey, getKey } from "../security/keyStore.ts";
 
 export const SESSION_SLOT = "jd2cv.session";
@@ -113,7 +115,11 @@ export function loadSession(): Session | null {
     }
     if (validSession(data)) {
       const age = Date.now() - data.savedAt;
-      if (age <= MAX_AGE_MS && -age <= MAX_FUTURE_MS) return data;
+      if (age <= MAX_AGE_MS && -age <= MAX_FUTURE_MS) {
+        // A session saved before the marker changed: "example" is read as the new marker.
+        if (data.result?.base?.model === "example") data.result.base.model = EXAMPLE_MODEL;
+        return data;
+      }
     }
     sessionStorage.removeItem(SESSION_SLOT);
   } catch {
@@ -122,20 +128,48 @@ export function loadSession(): Session | null {
   return null;
 }
 
-/** Throws, and writes nothing, if any string value equals the current key. */
+/**
+ * Throws, and writes nothing (a saved entry is removed), if any string looks like an API key or holds the current key
+ * (a substring from 20 characters on, equality for a shorter key).
+ */
 export function saveSession(s: Session): void {
-  const key = getKey();
-  if (key !== "") {
-    let leak = false;
-    walkStrings(s, (v) => {
-      if (v === key) leak = true;
-    });
-    if (leak) throw new Error("The session must never hold the API key.");
+  if (valueHoldsKey(s, getKey())) {
+    clearSession();
+    throw new Error("The session must never hold an API key.");
   }
   try {
     sessionStorage.setItem(SESSION_SLOT, JSON.stringify(s));
   } catch {
     // storage full or unavailable: the page keeps working without the autosave
+  }
+}
+
+/**
+ * The key in memory became a value of at least 20 characters: removes the saved session when any string of it holds that key.
+ * Returns true when it removed one.
+ */
+export function clearSessionHolding(key: string): boolean {
+  if (key.length < SUBSTRING_MIN) return false;
+  try {
+    const raw = sessionStorage.getItem(SESSION_SLOT);
+    if (raw === null) return false;
+    let held = raw.includes(key);
+    if (!held) {
+      try {
+        let found = false;
+        walkStrings(JSON.parse(raw), (v) => {
+          if (v.includes(key)) found = true;
+        });
+        held = found;
+      } catch {
+        held = false;
+      }
+    }
+    if (!held) return false;
+    sessionStorage.removeItem(SESSION_SLOT);
+    return true;
+  } catch {
+    return false;
   }
 }
 

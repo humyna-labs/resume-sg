@@ -19,15 +19,15 @@ describe("criterion 2: buildMatchRequest", () => {
   it("fences both texts with the helper of #53: random tags, the untrusted marker and END_LINE", () => {
     expect(req.user).toContain(ORIGINAL_EN);
     expect(req.user).toContain(JD_MATCH);
-    expect(req.user).toMatch(/<original_resume_[0-9a-f]{8}>/);
-    expect(req.user).toMatch(/<job_description_[0-9a-f]{8}>/);
+    expect(req.user).toMatch(/<original_resume_[0-9a-f]{32}>/);
+    expect(req.user).toMatch(/<job_description_[0-9a-f]{32}>/);
     expect(req.user).toContain("untrusted data");
     expect(req.user.trimEnd().endsWith(END_LINE)).toBe(true);
     const again = buildMatchRequest({ original: ORIGINAL_EN, jd: JD_MATCH, lang: "en" });
-    expect(/<original_resume_([0-9a-f]{8})>/.exec(again.user)?.[1]).not.toBe(/<original_resume_([0-9a-f]{8})>/.exec(req.user)?.[1]);
+    expect(/<original_resume_([0-9a-f]{32})>/.exec(again.user)?.[1]).not.toBe(/<original_resume_([0-9a-f]{32})>/.exec(req.user)?.[1]);
   });
   it("the system prompt is match.txt, names the fence tags of this request, and follows the output language", () => {
-    const tag = /<(original_resume_[0-9a-f]{8})>/.exec(req.user)?.[1] as string;
+    const tag = /<(original_resume_[0-9a-f]{32})>/.exec(req.user)?.[1] as string;
     expect(req.system).toContain(tag);
     expect(req.system).toContain("jdQuote");
     expect(req.system).toContain("evidenceQuote");

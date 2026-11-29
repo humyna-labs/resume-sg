@@ -4,7 +4,9 @@ import { fenceInputs, retryText } from "./fence.ts";
 import { assertMasked, hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
 import type { MaskResult, MaskRow } from "./mask.ts";
 import promptRaw from "./prompts/match.txt?raw";
-import { TailorCutOffError, TailorInvalidError, problemPaths } from "./tailor.ts";
+import { OutputProblemsError, problemPathList } from "./problems.ts";
+import type { Problem, ProblemCode } from "./problems.ts";
+import { TailorCutOffError, TailorInvalidError } from "./tailor.ts";
 import type { OutputLang } from "./tailor.ts";
 import type { MatchOutput } from "./types.ts";
 
@@ -36,32 +38,33 @@ const STATUSES = ["evidence", "partial", "missing"];
 
 type Rec = Record<string, unknown>;
 
-/** The problems of a MatchOutput, as "path: message" lines; empty when it is valid. */
-export function matchProblems(root: unknown, opts: { checked?: boolean } = {}): string[] {
-  const errors: string[] = [];
-  const err = (path: string, msg: string): void => {
-    if (errors.length < MAX_ERRORS) errors.push(`${path}: ${msg}`);
+/** The problems of a MatchOutput, as { path, code } objects; empty when it is valid. Paths are built from the schema only. */
+export function matchProblems(root: unknown, opts: { checked?: boolean } = {}): Problem[] {
+  const errors: Problem[] = [];
+  const err = (path: string, code: ProblemCode): void => {
+    if (errors.length < MAX_ERRORS) errors.push({ path, code });
   };
   const obj = (v: unknown, path: string, keys: readonly string[], optional: readonly string[] = []): Rec | null => {
     if (typeof v !== "object" || v === null || Array.isArray(v)) {
-      err(path, "must be an object");
+      err(path, "type");
       return null;
     }
     const o = v as Rec;
-    for (const k of keys) if (!(k in o)) err(path, `missing key "${k}"`);
-    for (const k of Object.keys(o)) if (!keys.includes(k) && !optional.includes(k)) err(path, `unexpected key "${k}"`);
+    for (const k of keys) if (!(k in o)) err(path === "output" ? k : `${path}.${k}`, "missing-key");
+    // An unexpected key is reported at the parent path: the key is model text and never becomes part of a path.
+    if (Object.keys(o).some((k) => !keys.includes(k) && !optional.includes(k))) err(path, "unexpected-key");
     return o;
   };
   const str = (v: unknown, path: string, max: number): void => {
-    if (typeof v !== "string") err(path, "must be a string");
-    else if (v.length > max) err(path, `too long (${v.length} characters, at most ${max})`);
+    if (typeof v !== "string") err(path, "type");
+    else if (v.length > max) err(path, "too-long");
   };
   const list = (v: unknown, path: string, min: number, max: number): unknown[] => {
     if (!Array.isArray(v)) {
-      err(path, "must be an array");
+      err(path, "type");
       return [];
     }
-    if (v.length < min || v.length > max) err(path, min === max ? `must have exactly ${min} entries (got ${v.length})` : `must have ${min} to ${max} entries (got ${v.length})`);
+    if (v.length < min || v.length > max) err(path, "count");
     return v.slice(0, max + 1);
   };
   const top = obj(root, "output", ["requirements", "strengths", "gaps", "interviewQuestions", "questionsToAsk"]);
@@ -71,7 +74,7 @@ export function matchProblems(root: unknown, opts: { checked?: boolean } = {}): 
     const o = obj(v, p, ["jdQuote", "status", "note"], ["evidenceQuote"]);
     if (!o) return;
     str(o["jdQuote"], `${p}.jdQuote`, MAX.quote);
-    if (typeof o["status"] !== "string" || !STATUSES.includes(o["status"])) err(`${p}.status`, "must be evidence, partial or missing");
+    if (typeof o["status"] !== "string" || !STATUSES.includes(o["status"])) err(`${p}.status`, "enum");
     if ("evidenceQuote" in o) str(o["evidenceQuote"], `${p}.evidenceQuote`, MAX.quote);
     str(o["note"], `${p}.note`, MAX.note);
   });
@@ -80,7 +83,7 @@ export function matchProblems(root: unknown, opts: { checked?: boolean } = {}): 
     const o = obj(v, p, ["jdQuote", "status", "evidenceQuote", "note", "howToTell"]);
     if (!o) return;
     str(o["jdQuote"], `${p}.jdQuote`, MAX.quote);
-    if (o["status"] !== "evidence") err(`${p}.status`, "must be evidence");
+    if (o["status"] !== "evidence") err(`${p}.status`, "enum");
     str(o["evidenceQuote"], `${p}.evidenceQuote`, MAX.quote);
     str(o["note"], `${p}.note`, MAX.note);
     str(o["howToTell"], `${p}.howToTell`, MAX.text);
@@ -103,7 +106,7 @@ export function matchProblems(root: unknown, opts: { checked?: boolean } = {}): 
   return errors;
 }
 
-/** Parses and validates the model's text. Throws an Error whose message lists what is wrong. */
+/** Parses and validates the model's text. Throws an OutputProblemsError whose message lists paths and codes. */
 export function parseMatchOutput(text: string): MatchOutput {
   let body = text.trim();
   const fenced = /^```[A-Za-z]*\s*\n([\s\S]*?)\n?```$/.exec(body);
@@ -112,10 +115,10 @@ export function parseMatchOutput(text: string): MatchOutput {
   try {
     data = JSON.parse(body);
   } catch {
-    throw new Error("The answer is not valid JSON. Return one JSON object and nothing else.");
+    throw new OutputProblemsError([{ path: "output", code: "json" }]);
   }
   const errors = matchProblems(data);
-  if (errors.length > 0) throw new Error(errors.join("\n"));
+  if (errors.length > 0) throw new OutputProblemsError(errors);
   return data as MatchOutput;
 }
 
@@ -163,7 +166,7 @@ function restoreMatch(text: string, masked: MaskResult | null): MatchOutput {
   const parsed = parseMatchOutput(text);
   if (!masked) return parsed;
   const { output, problems } = unmaskOutput(parsed, masked);
-  if (problems.length > 0) throw new Error(problems.join("\n"));
+  if (problems.length > 0) throw new OutputProblemsError(problems);
   return output as MatchOutput;
 }
 
@@ -183,19 +186,19 @@ export async function runMatch(run: MatchRun): Promise<MatchOutput> {
   };
   const first = await call(user);
   if (first.stopReason === "max_tokens") throw new TailorCutOffError(first.outputTokens);
-  let problems: string;
+  let problems: Problem[];
   try {
     return done(first.text, first.outputTokens);
   } catch (e) {
     if (e instanceof TailorInvalidError) throw e;
-    problems = e instanceof Error ? e.message : "invalid output";
+    problems = e instanceof OutputProblemsError ? e.problems : [];
   }
-  const second = await call(`${user}\n\n${retryText(problemPaths(problems))}`);
+  const second = await call(`${user}\n\n${retryText(problems)}`);
   if (second.stopReason === "max_tokens") throw new TailorCutOffError(second.outputTokens);
   try {
     return done(second.text, second.outputTokens);
   } catch (e) {
     if (e instanceof TailorInvalidError) throw e;
-    throw new TailorInvalidError(problemPaths(e instanceof Error ? e.message : ""), second.outputTokens);
+    throw new TailorInvalidError(problemPathList(e instanceof OutputProblemsError ? e.problems : []), second.outputTokens);
   }
 }

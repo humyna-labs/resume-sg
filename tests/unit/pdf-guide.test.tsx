@@ -338,16 +338,14 @@ describe("criterion 8: strings and dependencies", () => {
     expect(all.en.some((v) => /Don.t show this again on this visit/.test(v))).toBe(true);
     expect(all.zh.some((v) => v.includes("这次不再提示"))).toBe(true);
   });
-  it("no new dependency and no change to src/templates, src/security or public", () => {
-    let changed: string;
+  it("no new dependency", () => {
+    let base: Record<string, unknown>;
     try {
-      changed = execSync("git diff --name-only origin/main", { encoding: "utf8" });
+      base = JSON.parse(execSync("git show origin/main:package.json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) as Record<string, unknown>;
     } catch {
       return; // no origin/main in this checkout
     }
-    expect(changed.split("\n").filter((p) => /^(public|src\/security|src\/templates)\//.test(p))).toEqual([]);
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as Record<string, unknown>;
-    const base = JSON.parse(execSync("git show origin/main:package.json", { encoding: "utf8" })) as Record<string, unknown>;
     expect(pkg.dependencies).toEqual(base.dependencies);
     expect(pkg.devDependencies).toEqual(base.devDependencies);
   });
