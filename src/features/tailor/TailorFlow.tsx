@@ -4,7 +4,7 @@ import { AiConsentLine } from "../../app/AiConsentLine.tsx";
 import { AiError } from "../../ai/anthropic.ts";
 import { detectLang, factCheck, unresolvedCount } from "../../ai/factCheck.ts";
 import { checkMatch, runMatch } from "../../ai/match.ts";
-import { MAX_ROWS, MaskInputError, activeRows, maskInputs } from "../../ai/mask.ts";
+import { MAX_ROWS, MaskInputError, MaskLeftoverError, activeRows, maskInputs, rowProblems, unionRows } from "../../ai/mask.ts";
 import type { MaskRow } from "../../ai/mask.ts";
 import { TailorCutOffError, TailorInvalidError, runTailor } from "../../ai/tailor.ts";
 import type { OutputLang, TailorMode } from "../../ai/tailor.ts";
@@ -46,6 +46,7 @@ interface ResultBase {
   lang: OutputLang;
   mode: TailorMode;
   model: string;
+  rows?: MaskRow[];
 }
 
 interface ResultState {
@@ -366,6 +367,9 @@ export function TailorFlow() {
   const [matchRunning, setMatchRunning] = useState(false);
   const [matchAsking, setMatchAsking] = useState(false);
   const [matchError, setMatchError] = useState<StrKey | null>(null);
+  // Why nothing was sent because of the name table (invalid row, or a name the masking left): shown next to the button.
+  const [block, setBlock] = useState<string | null>(null);
+  const [matchBlock, setMatchBlock] = useState<string | null>(null);
   const ctl = useRef<AbortController | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
@@ -478,8 +482,27 @@ export function TailorFlow() {
     [],
   );
 
+  const rowKey = (r: MaskRow): string => r.written.trim().normalize("NFC").toLowerCase();
+  const tableRow = (r: MaskRow): number => Math.max(1, rows.findIndex((x) => rowKey(x) === rowKey(r)) + 1);
+  const notSentText = (r: MaskRow): string => t("mask.err.notSent").replace("{n}", String(tableRow(r)));
+  /** The text of the first row that has content but a problem, or null. */
+  function invalidRowText(): string | null {
+    const probs = rowProblems(rows);
+    const i = rows.findIndex((r, k) => r.written.trim() !== "" && probs[k] !== null);
+    if (i === -1) return null;
+    return t("mask.err.invalid").replace("{n}", String(i + 1)).replace("{reason}", (probs[i] as { en: string; zh: string })[uiLang]);
+  }
+
   async function generate() {
     if (busy.current || !ready || maskBlocked) return;
+    setBlock(null);
+    if (!sample) {
+      const bad = invalidRowText();
+      if (bad !== null) {
+        setBlock(bad);
+        return;
+      }
+    }
     busy.current = true;
     setError(null);
     setDetails(null);
@@ -508,7 +531,7 @@ export function TailorFlow() {
     try {
       const output = await runTailor(run);
       if (c.signal.aborted) return;
-      const res = buildResult(output, { original, jd, lang: outLang, mode, model: cfg.model }, nowMs(), t, active);
+      const res = buildResult(output, { original, jd, lang: outLang, mode, model: cfg.model, ...(active.length > 0 ? { rows: active } : {}) }, nowMs(), t, active);
       setFit(refit(res, {}, [], tpl));
       setResult(res);
       setDecisions({});
@@ -519,6 +542,8 @@ export function TailorFlow() {
       if (e instanceof TailorCutOffError) {
         setError("flow.err.cutoff");
         setDetails({ cause: "max_tokens", tokens: e.outputTokens });
+      } else if (e instanceof MaskLeftoverError) {
+        setBlock(notSentText(e.row));
       } else if (e instanceof MaskInputError) {
         setError("mask.err.input");
       } else if (e instanceof TailorInvalidError) {
@@ -551,6 +576,12 @@ export function TailorFlow() {
       setMatchError("match.err.noKey");
       return;
     }
+    setMatchBlock(null);
+    const bad = invalidRowText();
+    if (bad !== null) {
+      setMatchBlock(bad);
+      return;
+    }
     matchBusy.current = true;
     setMatchError(null);
     setMatchRunning(true);
@@ -558,13 +589,14 @@ export function TailorFlow() {
     matchCtl.current = c;
     const { original: orig, jd: jdText } = result.base;
     try {
-      const output = await runMatch({ key: cfg.key, model: result.base.model === EXAMPLE_MODEL ? cfg.model : result.base.model, original: orig, jd: jdText, lang: result.lang, signal: c.signal, rows: active });
+      const output = await runMatch({ key: cfg.key, model: result.base.model === EXAMPLE_MODEL ? cfg.model : result.base.model, original: orig, jd: jdText, lang: result.lang, signal: c.signal, rows: unionRows(result.base.rows ?? [], active) });
       if (c.signal.aborted) return;
       const { kept, dropped } = checkMatch(orig, jdText, output);
       setResult((r) => (r ? { ...r, match: { output: kept, dropped } } : r));
     } catch (e) {
       if (c.signal.aborted) return;
-      if (e instanceof MaskInputError) setMatchError("mask.err.input");
+      if (e instanceof MaskLeftoverError) setMatchBlock(notSentText(e.row));
+      else if (e instanceof MaskInputError) setMatchError("mask.err.input");
       else if (e instanceof TailorCutOffError) setMatchError("flow.err.cutoff");
       else if (e instanceof TailorInvalidError) setMatchError("flow.err.unreadable");
       else setMatchError(`ai.msg.${e instanceof AiError ? e.kind : "network"}` as StrKey);
@@ -887,6 +919,11 @@ export function TailorFlow() {
             {t("wz.interrupted")}
           </p>
         ) : null}
+        {block ? (
+          <p className="field-error" role="alert" data-testid="mask-block">
+            {block}
+          </p>
+        ) : null}
         {error ? (
           <p className="field-error" role="alert">
             {t(error)}
@@ -937,7 +974,7 @@ export function TailorFlow() {
             over={fit?.over ?? false}
             onPutBack={putBackLine}
             onAddName={addNameRow}
-            match={{ match: result.match ?? prepared, example: !result.match && prepared !== null, running: matchRunning, error: !keyMissing && matchError === "match.err.noKey" ? null : matchError, onGenerate: () => void generateMatch(), onCancel: () => setMatchAsking(true) }}
+            match={{ match: result.match ?? prepared, example: !result.match && prepared !== null, running: matchRunning, note: matchBlock, error: !keyMissing && matchError === "match.err.noKey" ? null : matchError, onGenerate: () => void generateMatch(), onCancel: () => setMatchAsking(true) }}
             onEditInput={() => jump(1)}
             onEditResult={(r) => {
               setEditing(r);

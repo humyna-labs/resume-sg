@@ -2,7 +2,7 @@
 import { callAnthropic } from "./anthropic.ts";
 import { fenceInputs, retryText } from "./fence.ts";
 import { cleanText } from "./markdown.ts";
-import { hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
+import { assertMasked, hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
 import type { MaskResult, MaskRow } from "./mask.ts";
 import promptRaw from "./prompts/tailor.txt?raw";
 import type { TailorOutput } from "./types.ts";
@@ -313,8 +313,10 @@ export function restoreTailor(text: string, masked: MaskResult | null): TailorOu
 export async function runTailor(run: TailorRun): Promise<TailorOutput> {
   const masked = run.rows && run.rows.length > 0 ? maskInputs([run.original, run.jd], run.rows) : null;
   const { system, user } = buildTailorRequest(masked ? { ...run, original: masked.texts[0] ?? "", jd: masked.texts[1] ?? "" } : run);
-  const call = (content: string) =>
-    callAnthropic({
+  const call = (content: string) => {
+    // The final check, fail closed: no request leaves with a listed name still in it (retries included).
+    if (masked && run.rows) assertMasked([content], run.rows);
+    return callAnthropic({
       key: run.key,
       model: run.model,
       system,
@@ -323,6 +325,7 @@ export async function runTailor(run: TailorRun): Promise<TailorOutput> {
       ...(run.signal ? { signal: run.signal } : {}),
       ...(run.onText ? { onText: run.onText } : {}),
     });
+  };
   // The final guard: nothing that still holds a token is ever returned.
   const done = (text: string, tokens: number | null): TailorOutput => {
     const out = restoreTailor(text, masked);

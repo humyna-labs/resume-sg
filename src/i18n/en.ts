@@ -368,6 +368,8 @@ const strings = {
   "mask.preview.close": "Close ✕",
   "mask.preview.ok": "OK",
   "mask.err.input": "Your resume or the job description already contains text that looks like a name token, such as [[COMPANY_1]]. Remove it first; nothing was sent.",
+  "mask.err.notSent": "Not sent: the name in row {n} of the name table was not fully replaced. Check how it is written in the resume or the job description.",
+  "mask.err.invalid": "Row {n} of the name table is not valid: {reason} Fix or delete it to continue.",
   "mask.name.wrote": "The AI wrote this name as {name}; please check",
   "mask.name.add": "Add to the name table",
   "wz.sr.result": "Your tailored resume",

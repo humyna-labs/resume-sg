@@ -12,6 +12,8 @@ export interface MatchPanelProps {
   match: MatchState | null;
   running: boolean;
   error: StrKey | null;
+  /** Why nothing was sent because of the name table. */
+  note?: string | null;
   /** The analysis shown is the prepared one of an example (no AI call). */
   example?: boolean;
   onGenerate: () => void;
@@ -68,6 +70,11 @@ export function MatchPanel(p: MatchPanelProps) {
             </div>
           </>
         )}
+        {p.note ? (
+          <p className="field-error" role="alert">
+            {p.note}
+          </p>
+        ) : null}
         {p.error ? (
           <p className="field-error" role="alert">
             {t(p.error)}

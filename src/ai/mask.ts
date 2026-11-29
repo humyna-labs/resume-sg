@@ -40,20 +40,15 @@ export class MaskInputError extends Error {
   }
 }
 
-const INPUT_TOKEN = /\[\[(?:PERSON|COMPANY|SCHOOL|OTHER)/;
-const BRACKETED = /\[{1,2}(?:PERSON|COMPANY|SCHOOL|OTHER|人名|公司|学校|其他)[ _]?\d+\]{0,2}/giu;
-const BARE = /(?<![A-Za-z0-9])(?:PERSON|COMPANY|SCHOOL|OTHER)_\d+/g;
+const INPUT_TOKEN = /\[\[\s*(?:PERSON|COMPANY|SCHOOL|OTHER)/i;
+const TYPE_NAMES = "PERSON|COMPANY|SCHOOL|OTHER|人名|公司|学校|其他";
+const BRACKETS = "\\[\\](){}【】〔〕〈〉《》「」『』<>";
+const TOKEN_LIKE = new RegExp(`(?<![A-Za-z0-9])[${BRACKETS}]*\\s*(?:${TYPE_NAMES})[ _-]*\\d+\\s*[${BRACKETS}]*`, "giu");
 const EXACT = /\[\[(?:PERSON|COMPANY|SCHOOL|OTHER)_\d+\]\]/g;
 
-/** Every token-like string of a text: exact tokens and the near misses of section 3. */
+/** Every token-like string of a text (NFKC, any case, spaces, brackets of any width): exact tokens and the near misses. */
 export function findTokenLike(text: string): string[] {
-  const out: string[] = [];
-  const rest = text.replace(BRACKETED, (m) => {
-    out.push(m);
-    return " ";
-  });
-  for (const m of rest.matchAll(BARE)) out.push(m[0]);
-  return out;
+  return Array.from(text.normalize("NFKC").matchAll(TOKEN_LIKE), (m) => m[0].trim());
 }
 
 const trimmed = (r: MaskRow): string => r.written.trim();
@@ -62,7 +57,8 @@ const trimmed = (r: MaskRow): string => r.written.trim();
 export function checkRow(candidate: MaskRow, existing: MaskRow[]): { en: string; zh: string } | null {
   if (existing.length >= MAX_ROWS) return { en: `At most ${MAX_ROWS} rows.`, zh: `最多 ${MAX_ROWS} 行。` };
   const w = trimmed(candidate);
-  if (w.length < MIN_WRITTEN) return { en: `Write at least ${MIN_WRITTEN} characters.`, zh: `请至少写 ${MIN_WRITTEN} 个字符。` };
+  if (w.length === 0) return { en: `Write at least ${MIN_WRITTEN} characters.`, zh: `请至少写 ${MIN_WRITTEN} 个字符。` };
+  if (w.length < MIN_WRITTEN) return { en: "A single character is easily replaced by mistake; write the full name.", zh: "单字容易误替换，请填写完整名称。" };
   if (w.length > MAX_WRITTEN) return { en: `At most ${MAX_WRITTEN} characters.`, zh: `最多 ${MAX_WRITTEN} 个字符。` };
   const lower = w.toLowerCase();
   if (existing.some((r) => trimmed(r).toLowerCase() === lower)) return { en: "This name is already in the table.", zh: "这个名字已经在表里了。" };
@@ -77,14 +73,62 @@ export function tokensFor(rows: MaskRow[]): string[] {
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Full-width Latin letters and digits become half width, one character for one character; nothing else changes. */
+const fold = (s: string): string => s.replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+
+const WORD_CHAR = "[\\p{Script=Latin}\\p{Nd}]";
+
+/** The matcher of a name, to be run on folded NFC text: Latin/digit boundaries only, any whitespace run between words. */
 function matcher(written: string): RegExp {
-  const latin = /[\p{Script=Latin}\p{N}]/u.test(written);
-  const body = escapeRe(written);
-  return new RegExp(latin ? `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])` : body, "giu");
+  const folded = fold(written.normalize("NFC").trim());
+  const latin = new RegExp(WORD_CHAR, "u").test(folded);
+  const body = folded.split(/\s+/).map(escapeRe).join("\\s+");
+  return new RegExp(latin ? `(?<!${WORD_CHAR})${body}(?!${WORD_CHAR})` : body, "giu");
+}
+
+/**
+ * The final check, fail closed: the index of the first row whose written text is still found in one of the (masked) texts,
+ * with the matching rules above; inserted tokens are skipped. null when nothing is left.
+ */
+export function findLeftover(texts: string[], rows: MaskRow[]): number | null {
+  const prepared = texts.map((t) => fold(t.normalize("NFC")).replace(EXACT, "\u0001"));
+  for (let i = 0; i < rows.length; i++) {
+    const w = trimmed(rows[i] as MaskRow);
+    if (w === "") continue;
+    if (prepared.some((t) => matcher(w).test(t))) return i;
+  }
+  return null;
+}
+
+/** The rows of the match analysis: base rows first, then the current ones; a name already there is not added again. */
+export function unionRows(base: MaskRow[], current: MaskRow[]): MaskRow[] {
+  const key = (r: MaskRow): string => trimmed(r).normalize("NFC").toLowerCase();
+  const out: MaskRow[] = [];
+  for (const r of [...base, ...current]) if (trimmed(r) !== "" && !out.some((x) => key(x) === key(r))) out.push(r);
+  return out;
+}
+
+/** The final check found a name that the masking left in a text: nothing is sent. */
+export class MaskLeftoverError extends Error {
+  readonly row: MaskRow;
+  readonly index: number;
+  constructor(index: number, row: MaskRow) {
+    super("A listed name was not fully replaced; nothing was sent.");
+    this.name = "MaskLeftoverError";
+    this.index = index;
+    this.row = row;
+  }
+}
+
+/** Throws MaskLeftoverError when a row's name is still in the texts about to be sent. */
+export function assertMasked(texts: string[], rows: MaskRow[]): void {
+  const i = findLeftover(texts, rows);
+  if (i !== null) throw new MaskLeftoverError(i, rows[i] as MaskRow);
 }
 
 /** Masks the texts with the rows: longest first, one pass, so a token just inserted is never matched again. */
-export function maskInputs(texts: string[], rows: MaskRow[]): MaskResult {
+export function maskInputs(rawTexts: string[], rows: MaskRow[]): MaskResult {
+  const texts = rawTexts.map((t) => t.normalize("NFC"));
   if (texts.some((t) => INPUT_TOKEN.test(t))) throw new MaskInputError();
   const tokens = tokensFor(rows);
   const map: Record<string, MaskRow> = {};
@@ -96,15 +140,17 @@ export function maskInputs(texts: string[], rows: MaskRow[]): MaskResult {
   const counts = rows.map(() => texts.map(() => 0));
   const variants: Record<string, string[]> = {};
   const masked = texts.map((text, ti) => {
+    const folded = fold(text);
     const taken: { start: number; end: number; row: number }[] = [];
     for (const ri of order) {
-      for (const m of text.matchAll(matcher(trimmed(rows[ri] as MaskRow)))) {
+      for (const m of folded.matchAll(matcher(trimmed(rows[ri] as MaskRow)))) {
         const start = m.index;
         const end = start + m[0].length;
         if (taken.some((x) => start < x.end && end > x.start)) continue;
         taken.push({ start, end, row: ri });
         const seen = (variants[tokens[ri] as string] ??= []);
-        if (!seen.includes(m[0])) seen.push(m[0]);
+        const shown = text.slice(start, end);
+        if (!seen.includes(shown)) seen.push(shown);
       }
     }
     taken.sort((a, b) => a.start - b.start);
@@ -155,8 +201,10 @@ export function unmaskOutput(output: unknown, masked: Restorable): { output: unk
   const problems: string[] = [];
   const visit = (v: unknown, path: string, asWritten: boolean): unknown => {
     if (typeof v === "string") {
-      for (const hit of findTokenLike(v)) {
-        if (!(hit in masked.map)) {
+      const rest = v.replace(EXACT, (tok) => (tok in masked.map ? " " : tok));
+      const sentText = (masked.originals ?? []).map((o) => o.normalize("NFKC").toLowerCase());
+      for (const hit of findTokenLike(rest)) {
+        if (!sentText.some((o) => o.includes(hit.toLowerCase()))) {
           if (problems.length < 12) problems.push(`${path}: unknown or malformed name token`);
           break;
         }

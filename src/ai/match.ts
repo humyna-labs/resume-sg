@@ -1,7 +1,7 @@
 // The match analysis call: request builder, hand-written validator, pure quote check, one retry.
 import { callAnthropic } from "./anthropic.ts";
 import { fenceInputs, retryText } from "./fence.ts";
-import { hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
+import { assertMasked, hasTokenLike, maskInputs, unmaskOutput } from "./mask.ts";
 import type { MaskResult, MaskRow } from "./mask.ts";
 import promptRaw from "./prompts/match.txt?raw";
 import { TailorCutOffError, TailorInvalidError, problemPaths } from "./tailor.ts";
@@ -171,8 +171,11 @@ function restoreMatch(text: string, masked: MaskResult | null): MatchOutput {
 export async function runMatch(run: MatchRun): Promise<MatchOutput> {
   const masked = run.rows && run.rows.length > 0 ? maskInputs([run.original, run.jd], run.rows) : null;
   const { system, user } = buildMatchRequest(masked ? { ...run, original: masked.texts[0] ?? "", jd: masked.texts[1] ?? "" } : run);
-  const call = (content: string) =>
-    callAnthropic({ key: run.key, model: run.model, system, user: content, maxTokens: MAX_TOKENS, ...(run.signal ? { signal: run.signal } : {}) });
+  const call = (content: string) => {
+    // The final check, fail closed: no request leaves with a listed name still in it (retries included).
+    if (masked && run.rows) assertMasked([content], run.rows);
+    return callAnthropic({ key: run.key, model: run.model, system, user: content, maxTokens: MAX_TOKENS, ...(run.signal ? { signal: run.signal } : {}) });
+  };
   const done = (text: string, tokens: number | null): MatchOutput => {
     const out = restoreMatch(text, masked);
     if (masked && hasTokenLike(out)) throw new TailorInvalidError([], tokens);
