@@ -559,9 +559,11 @@ export function ResultView(p: ResultProps) {
                   {p.shown.notIncluded.map((n, i) => (
                     <li key={i}>
                       {n.source}{" "}
-                      <button type="button" className="btn btn-sm btn-ghost" onClick={() => p.onPutBack(n.source)}>
-                        {t("flow.putBack")}
-                      </button>
+                      {ex === undefined ? (
+                        <button type="button" className="btn btn-sm btn-ghost" onClick={() => p.onPutBack(n.source)}>
+                          {t("flow.putBack")}
+                        </button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
