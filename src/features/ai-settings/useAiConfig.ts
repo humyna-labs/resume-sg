@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { resetKeyHealth } from "../../ai/keyHealth.ts";
 import { CUSTOM_CHOICE, DEFAULT_MODEL, MODEL_CHOICES, isValidModel } from "../../ai/settings.ts";
 import { clearKey, getKey, isRemembered, setKey } from "../../security/keyStore.ts";
 
@@ -17,6 +18,7 @@ export function useAiConfig(initialModel: string = DEFAULT_MODEL) {
   function onKey(value: string) {
     setKeyState(value);
     setKey(value, remember);
+    resetKeyHealth();
   }
   function onRemember(checked: boolean) {
     setRemember(checked);
@@ -25,6 +27,7 @@ export function useAiConfig(initialModel: string = DEFAULT_MODEL) {
   /** Clear all: forget the key in memory and on this device. */
   function forgetKey() {
     clearKey();
+    resetKeyHealth();
     setKeyState("");
     setRemember(false);
   }

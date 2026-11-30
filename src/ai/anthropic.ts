@@ -1,4 +1,6 @@
+import { getKey } from "../security/keyStore.ts";
 import { holdsKey } from "./keyGuard.ts";
+import { reportKeyFailure, reportKeySuccess } from "./keyHealth.ts";
 
 export type AiErrorKind = "key-in-text" | "fence" | "auth" | "billing" | "permission" | "rate" | "server" | "network" | "bad-response" | "http";
 
@@ -46,7 +48,19 @@ function kindFor(status: number): AiErrorKind {
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** Reports the outcome to keyHealth when the request key is still the current key. The request itself is unchanged. */
 export async function callAnthropic(req: AnthropicRequest): Promise<AnthropicResult> {
+  try {
+    const res = await send(req);
+    if (req.key !== "" && req.key === getKey()) reportKeySuccess();
+    return res;
+  } catch (e) {
+    if (e instanceof AiError && req.key !== "" && req.key === getKey()) reportKeyFailure(e.kind);
+    throw e;
+  }
+}
+
+async function send(req: AnthropicRequest): Promise<AnthropicResult> {
   // The key guard: every string of the body (the key in the x-api-key header is not part of it). Nothing is sent on a hit.
   if ([req.model, req.system, req.user].some((s) => holdsKey(s, req.key))) throw new AiError("key-in-text");
   const doFetch: typeof fetch = req.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
