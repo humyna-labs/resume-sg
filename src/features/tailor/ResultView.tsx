@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { unresolvedCount } from "../../ai/factCheck.ts";
 import type { Decision, Finding, TailorOutput } from "../../ai/types.ts";
@@ -8,7 +8,8 @@ import type { Resume } from "../../resume/model.ts";
 import { TEMPLATES } from "../../templates/index.ts";
 import type { TemplateId } from "../../templates/index.ts";
 import { PAGE_H } from "../../layout/pageFit.ts";
-import { ExportButtons } from "../../export/ExportButtons.tsx";
+import { Segmented } from "../../app/Segmented.tsx";
+import { ExportMenu } from "../../export/ExportMenu.tsx";
 import { TemplateView } from "../templates/TemplateView.tsx";
 import { toResume } from "./apply.ts";
 import { MatchPanel } from "./MatchPanel.tsx";
@@ -115,10 +116,15 @@ function FindingRow({
   const status: StrKey | null = decision === "removed" ? "flow.status.removed" : decision === "kept" ? "flow.status.kept" : decision === "added" ? "flow.status.added" : null;
   return (
     <div className={`ffind ${red ? "red" : "amber"}${status ? " done" : ""}`} data-finding-id={f.id}>
-      <div className="fq">
-        {nameLine ? t("mask.name.wrote").replace("{name}", () => f.value) : translated ? null : t(nameNote ? "flow.f.name" : elsewhere ? "flow.f.elsewhere" : tooShort ? "flow.f.sourceShort" : KIND_KEY[f.kind])}
-        {nameLine ? null : <mark>{f.value}</mark>}
+      <div className="find-kind" data-testid="finding-kind">
+        <span aria-hidden="true">{red ? "✕" : "◐"}</span>
+        {nameLine ? t("mask.name.wrote").replace("{name}", () => f.value) : translated ? t("res.kind.translated") : t(nameNote ? "flow.f.name" : elsewhere ? "flow.f.elsewhere" : tooShort ? "flow.f.sourceShort" : KIND_KEY[f.kind])}
       </div>
+      {nameLine ? null : (
+        <p className="find-text">
+          <mark>{f.value}</mark>
+        </p>
+      )}
       <div className="fsmall">
         {t("flow.where")}
         {whereLabel(f.where, out, t)}
@@ -224,9 +230,35 @@ export interface ResultProps {
   onAddName?: (f: Finding) => void;
 }
 
+const NARROW = "(max-width: 1023px)";
+const isNarrow = (): boolean => typeof window.matchMedia === "function" && window.matchMedia(NARROW).matches;
+
+/** True below 1024 px; follows the media change. Without matchMedia (tests, old browsers) the wide layout is used. */
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(isNarrow);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia(NARROW);
+    const on = () => setNarrow(mql.matches);
+    on();
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", on);
+      return () => mql.removeEventListener("change", on);
+    }
+    mql.addListener?.(on);
+    return () => mql.removeListener?.(on);
+  }, []);
+  return narrow;
+}
+
+type PhoneId = "resume" | "check" | "changes" | "more";
+
 export function ResultView(p: ResultProps) {
   const t = useT();
+  const uid = useId();
   const [tab, setTab] = useState<TabId>("check");
+  const [showDoc, setShowDoc] = useState(true); // below 1024 px the single pane starts on the resume
+  const narrow = useNarrow();
   const stageRef = useRef<HTMLDivElement>(null);
   const pages = usePages(stageRef);
   const resume = useMemo(() => toResume(p.shown), [p.shown]);
@@ -237,53 +269,156 @@ export function ResultView(p: ResultProps) {
   // Green only when nothing but the Translated lines (and, cross-language, the name note) is left to look at.
   const allClear = open === 0 && p.findings.every((f) => f.level === "red" || f.kind === "translated" || f.kind === "name" || (p.crossLang && f.kind === "basics"));
   const missing = p.findings.filter((f) => f.level === "amber" && f.kind === "coverage");
-  const tabs: { id: TabId; label: StrKey; count: ReactNode; good: boolean }[] = [
-    { id: "check", label: "flow.tab.check", count: open > 0 ? fill(t("flow.toReview"), open) : "✓", good: open === 0 },
-    { id: "changes", label: "flow.tab.changes", count: p.output.changes.length, good: true },
-    { id: "notIncluded", label: "flow.tab.notIncluded", count: p.shown.notIncluded.length, good: true },
-    { id: "match", label: "flow.tab.match", count: null, good: true },
-  ];
+  const capsule = (id: TabId): { count: ReactNode; tone: "red" | "ok" | "neutral" } =>
+    id === "check" ? { count: open > 0 ? open : "✓", tone: open > 0 ? "red" : "neutral" }
+    : id === "changes" ? { count: p.output.changes.length, tone: "neutral" }
+    : id === "notIncluded" ? { count: p.shown.notIncluded.length, tone: "neutral" }
+    : { count: null, tone: "neutral" };
+  const withCount = (label: string, id: TabId): ReactNode => {
+    const c = capsule(id);
+    return (
+      <>
+        {label}
+        {c.count === null ? null : (
+          <span className="seg-count" data-tone={c.tone} data-testid={`count-${id}`}>
+            {c.count}
+          </span>
+        )}
+      </>
+    );
+  };
+  const TAB_LABEL: Record<TabId, StrKey> = { check: "res.tab.check", changes: "res.tab.changes", notIncluded: "res.tab.notIncluded", match: "res.tab.match" };
+  const tabItems = (ids: TabId[]) => ids.map((id) => ({ id, label: withCount(t(TAB_LABEL[id]), id) }));
   const row = (f: Finding) => <FindingRow key={f.id} f={f} decision={p.decisions[f.id]} out={p.output} onDecide={p.onDecide} onAddName={p.onAddName} />;
-  const modelLine = [
+
+  const facts = [
     `${t("flow.sum.resume")} ${fmt(p.snapshot.originalLen)} ${t("flow.chars")}`,
     `${t("flow.sum.jd")} ${fmt(p.snapshot.jdLen)} ${t("flow.chars")}`,
-    t(TPL_KEY[p.tpl]),
     p.snapshot.lang === "zh" ? t("tpl.chinese") : t("tpl.english"),
     t(MODE_KEY[p.snapshot.mode]),
-    p.snapshot.modelName,
+    p.example ? "" : p.snapshot.modelName,
   ]
     .filter((x) => x !== "")
     .join(" · ");
 
+  const docId = `${uid}-doc`;
+  const panelId = "ftabpanel";
+  const reasonId = `${uid}-reason`;
+  const reason = fill(t("res.reason"), open);
+  const pageText = pages === 1 ? t("res.page1") : fill(t("res.pages"), pages);
+  const phone: PhoneId = showDoc ? "resume" : tab === "notIncluded" || tab === "match" ? "more" : tab;
+  const phoneTo = (id: PhoneId) => {
+    if (id === "resume") return setShowDoc(true);
+    setShowDoc(false);
+    if (id === "more") setTab(tab === "notIncluded" || tab === "match" ? tab : "notIncluded");
+    else setTab(id);
+  };
+  const docHidden = narrow && !showDoc;
+  const inspHidden = narrow && showDoc;
+  const tabId = (id: TabId) => (narrow ? (id === "notIncluded" || id === "match" ? `${uid}-more-${id}` : `${uid}-phone-${id}`) : `${uid}-tab-${id}`);
+
   return (
     <>
-      <div className="fcol" data-testid="tailor-result">
-        {p.example ? (
-          <p className="fnote" role="status" data-testid="example-label">
-            {t("flow.example.result")}
+      <header className="result-header" data-testid="result-header">
+        <div className="result-title">
+          <h2>{t("res.title")}</h2>
+          <p className="result-meta">
+            {p.example ? (
+              <span className="result-tag" role="status" data-testid="example-label">
+                {t("flow.example.result")}
+              </span>
+            ) : (
+              <span className="result-tag">{t("flow.aiLabel")}</span>
+            )}
+            <span>{facts}</span>
           </p>
-        ) : null}
-        <section className="card fcard">
-          <div className="ftabs" role="tablist">
-            {tabs.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                role="tab"
-                id={`ftab-${x.id}`}
-                aria-selected={tab === x.id}
-                aria-controls="ftabpanel"
-                className={tab === x.id ? "on" : ""}
-                onClick={() => setTab(x.id)}
-              >
-                {t(x.label)}
-                {x.count === null ? null : <span className={`fcnt ${x.good ? "g" : "r"}`}>{x.count}</span>}
-              </button>
-            ))}
+        </div>
+        <div className="result-side">
+          <div className="result-actions">
+            <button type="button" className="btn btn-secondary" onClick={p.onEditInput}>
+              {t("res.editInput")}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => p.onEditResult(resume)}>
+              {t("flow.editResult")}
+            </button>
+            <ExportMenu resume={resume} lang={p.snapshot.lang} pages={pages} blocked={open > 0} describedBy={reasonId} />
           </div>
-          <div id="ftabpanel" role="tabpanel" aria-labelledby={`ftab-${tab}`}>
+          {open > 0 ? (
+            <p className="result-reason" id={reasonId}>
+              {reason}
+            </p>
+          ) : null}
+        </div>
+      </header>
+      {narrow ? (
+        <Segmented
+          kind="tablist"
+          label={t("res.phoneTabs")}
+          full
+          idPrefix={`${uid}-phone`}
+          panelId={(id) => (id === "resume" ? docId : panelId)}
+          value={phone}
+          onChange={phoneTo}
+          items={[
+            { id: "resume" as PhoneId, label: t("res.phone.resume") },
+            { id: "check" as PhoneId, label: withCount(t("res.tab.check"), "check") },
+            { id: "changes" as PhoneId, label: withCount(t("res.tab.changes"), "changes") },
+            { id: "more" as PhoneId, label: t("res.phone.more") },
+          ]}
+        />
+      ) : null}
+      <div className="result-grid" data-testid="tailor-result">
+        <section className="pane doc-pane" id={docId} role={narrow ? "tabpanel" : undefined} aria-labelledby={narrow ? `${uid}-phone-resume` : undefined} hidden={docHidden}>
+          <div className="card-head" data-testid="tailor-toolbar">
+            <Segmented
+              kind="radiogroup"
+              label={t("tpl.switchLabel")}
+              value={p.tpl}
+              onChange={p.onTemplate}
+              items={TEMPLATES.map((x) => ({ id: x.id, label: t(TPL_KEY[x.id]) }))}
+            />
+            <span className="pane-meta" data-testid="page-count">
+              {" "}
+              {pageText}
+            </span>
+          </div>
+          <div className="doc-canvas">
+            {open > 0 ? (
+              <p className="print-notice" data-print-notice>
+                {t("flow.printNotice")}
+              </p>
+            ) : null}
+            {p.over ? (
+              <p className="field-error fwarn" role="status">
+                {t("flow.overTwo")}
+              </p>
+            ) : null}
+            <div className="preview fpreview" data-testid="resume-preview" data-template={p.tpl}>
+              <div className="tpl-stage" ref={stageRef}>
+                <TemplateView id={p.tpl} resume={resume} lang={p.snapshot.lang} />
+                {Array.from({ length: pages - 1 }, (_, i) => (
+                  <i key={i} className="page-guide" data-page-guide aria-hidden="true" style={{ top: PAGE_H * (i + 1) + 24 * i }} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+        <aside className="pane inspector" data-testid="inspector" hidden={inspHidden}>
+          {narrow ? null : (
+            <div className="card-head">
+              <Segmented kind="tablist" label={t("res.tabs")} full idPrefix={`${uid}-tab`} panelId={() => panelId} value={tab} onChange={setTab} items={tabItems(["check", "changes", "notIncluded", "match"])} />
+            </div>
+          )}
+          <div className="insp-body" id={panelId} role="tabpanel" aria-labelledby={tabId(tab)} hidden={inspHidden}>
+            {narrow && phone === "more" ? (
+              <Segmented kind="tablist" label={t("res.moreTabs")} full idPrefix={`${uid}-more`} panelId={() => panelId} value={tab} onChange={setTab} items={tabItems(["notIncluded", "match"])} />
+            ) : null}
             {tab === "check" ? (
               <>
+                <div className="insp-summary" data-testid="inspector-summary" data-tone={open > 0 ? "red" : "neutral"}>
+                  <span aria-hidden="true">{open > 0 ? "✕" : "✓"}</span>
+                  {open > 0 ? fill(t("res.sum.red"), open) : t("res.sum.ok")}
+                </div>
                 {red.map(row)}
                 {allClear ? <p className="fpassed">✓ {t(p.crossLang ? "flow.greenCross" : "flow.green")}</p> : null}
                 {translatedF.length > 0 ? (
@@ -341,58 +476,7 @@ export function ResultView(p: ResultProps) {
               </>
             )}
           </div>
-        </section>
-        <section className="card fcard">
-          <h2 className="fstep">{t("flow.sum.title")}</h2>
-          <p className="fsmall">{modelLine}</p>
-          <div className="frow">
-            <button type="button" className="btn btn-sm btn-secondary" onClick={p.onEditInput}>
-              {t("flow.editInput")}
-            </button>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => p.onEditResult(resume)}>
-              {t("flow.editResult")}
-            </button>
-          </div>
-        </section>
-      </div>
-      <div className="fcol">
-        <div className="ftoolbar" data-testid="tailor-toolbar">
-          <div className="tpl-switch" role="radiogroup" aria-label={t("tpl.switchLabel")}>
-            {TEMPLATES.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                role="radio"
-                aria-checked={p.tpl === x.id}
-                className={p.tpl === x.id ? "btn btn-sm btn-primary" : "btn btn-sm btn-ghost"}
-                onClick={() => p.onTemplate(x.id)}
-              >
-                {t(TPL_KEY[x.id])}
-              </button>
-            ))}
-          </div>
-          <span className="fpages" data-testid="page-count">{" "}{pages === 1 ? t("flow.page1") : fill(t("flow.pages"), pages)}</span>
-          <ExportButtons resume={resume} lang={p.snapshot.lang} open={open} />
-        </div>
-        {open > 0 ? (
-          <p className="print-notice" data-print-notice>
-            {t("flow.printNotice")}
-          </p>
-        ) : null}
-        {p.over ? (
-          <p className="field-error fwarn" role="status">
-            {t("flow.overTwo")}
-          </p>
-        ) : null}
-        <div className="card preview fpreview" data-testid="resume-preview" data-template={p.tpl}>
-          <span className="fai">{t("flow.aiLabel")}</span>
-          <div className="tpl-stage" ref={stageRef}>
-            <TemplateView id={p.tpl} resume={resume} lang={p.snapshot.lang} />
-            {Array.from({ length: pages - 1 }, (_, i) => (
-              <i key={i} className="page-guide" data-page-guide aria-hidden="true" style={{ top: PAGE_H * (i + 1) + 24 * i }} />
-            ))}
-          </div>
-        </div>
+        </aside>
       </div>
     </>
   );

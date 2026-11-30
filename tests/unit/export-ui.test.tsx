@@ -18,9 +18,10 @@ import { mdEnOutput, mdOriginal } from "../fixtures/markdown-resume.ts";
 import { ORIGINAL_EN, apiOutput, crossZhOutput, emptyOutput, redOutput, validOutput } from "../fixtures/tailor-flow.ts";
 import { leafValues } from "./dict-helpers.ts";
 import { FAQ } from "./info-pages-fixtures.ts";
-import { TXT, activate, control, generateBtn, generateResult, goNext, main, mainText, norm, openEditor, renderApp, resetStores, resultView, scriptedApi, startFlow } from "./flow-helpers.tsx";
+import { TXT, exportTrigger, menuMd, menuPdf, openExport, activate, control, generateBtn, generateResult, goNext, main, mainText, norm, openEditor, renderApp, resetStores, resultView, scriptedApi, startFlow } from "./flow-helpers.tsx";
 import type { L } from "./flow-helpers.tsx";
 
+const RESULT_REASON = { en: /Fix the 1 red items? to export/, zh: /先处理 1 条红色项，才能导出/ } as const;
 const REASON = { en: "Resolve the items in red first", zh: "请先处理标红的内容" } as const;
 const PRINT_NOTICE = "请先处理红色项再导出 / Deal with the red items before exporting";
 const NAME = { en: { pdf: "Save as PDF", md: "Download Markdown" }, zh: { pdf: "保存为 PDF", md: "下载 Markdown" } } as const;
@@ -66,9 +67,15 @@ afterEach(() => {
   resetStores();
 });
 
-const toolbar = () => screen.getByTestId("tailor-toolbar");
-const pdfBtn = (ui: L, root: HTMLElement = main()) => within(root).getByRole("button", { name: TXT[ui].exportPdf }) as HTMLButtonElement;
-const mdBtn = (ui: L, root: HTMLElement = main()) => within(root).getByRole("button", { name: TXT[ui].exportMd }) as HTMLButtonElement;
+const toolbar = () => screen.getByTestId("result-header");
+const ensureMenu = (ui: L) => {
+  if (!screen.queryByRole("menu")) openExport(ui);
+};
+// #88: on the result page the two exports are menu items behind 导出 (opened on demand); the editor keeps its buttons (pass its root).
+const pdfBtn = (ui: L, root?: HTMLElement) =>
+  root ? (within(root).getByRole("button", { name: TXT[ui].exportPdf }) as HTMLButtonElement) : (ensureMenu(ui), menuPdf(ui) as HTMLButtonElement);
+const mdBtn = (ui: L, root?: HTMLElement) =>
+  root ? (within(root).getByRole("button", { name: TXT[ui].exportMd }) as HTMLButtonElement) : (ensureMenu(ui), menuMd(ui) as HTMLButtonElement);
 const card = (id: string) => Array.from(document.querySelectorAll<HTMLElement>("[data-finding-id]")).find((e) => e.dataset.findingId === id) as HTMLElement;
 const reasonOf = (b: HTMLElement): string => {
   const described = (b.getAttribute("aria-describedby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "");
@@ -89,10 +96,11 @@ for (const ui of ["en", "zh"] as const) {
   const t = NAME[ui];
 
   describe(`criterion 3: Download Markdown, UI ${ui}`, () => {
-    it("the buttons carry the new labels in the toolbar", async () => {
+    it("the items carry the new labels in the export menu", async () => {
       await generateResult(ui, validOutput(), { outputLang: "English" });
-      expect(within(toolbar()).getByRole("button", { name: t.pdf })).toBeTruthy();
-      expect(within(toolbar()).getByRole("button", { name: t.md })).toBeTruthy();
+      openExport(ui);
+      expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: t.pdf })).toBeTruthy();
+      expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: t.md })).toBeTruthy();
     });
 
     it("creates a text/markdown;charset=utf-8 Blob, downloads it, then revokes the object URL", async () => {
@@ -149,19 +157,17 @@ for (const ui of ["en", "zh"] as const) {
   });
 
   describe(`criterion 5: the gate, UI ${ui}`, () => {
-    it("both buttons are disabled while a red item is open, with the reason; they enable when it is handled", async () => {
+    it("导出 is disabled while a red item is open, with the reason; it enables when the item is handled", async () => {
       const out = redOutput();
       const findings = factCheck(ORIGINAL_EN, out, { outputLang: "en" });
       const red = findings.find((f) => f.level === "red")!;
       await generateResult(ui, out, { outputLang: "English" });
-      for (const b of [pdfBtn(ui), mdBtn(ui)]) {
-        expect(b.disabled).toBe(true);
-        expect(reasonOf(b)).toContain(REASON[ui]);
-      }
+      const trigger = exportTrigger(ui);
+      expect(trigger.disabled).toBe(true);
+      expect(reasonOf(trigger)).toMatch(RESULT_REASON[ui]);
       fireEvent.click(within(card(red.id)).getByRole("button", { name: TXT[ui].keep }));
-      await waitFor(() => expect(pdfBtn(ui).disabled).toBe(false));
-      expect(mdBtn(ui).disabled).toBe(false);
-      expect(toolbar().textContent).not.toContain(REASON[ui]);
+      await waitFor(() => expect(exportTrigger(ui).disabled).toBe(false));
+      expect(toolbar().textContent).not.toMatch(RESULT_REASON[ui]);
     });
 
     it("removing the red text also enables export; Undo closes the gate again", async () => {
@@ -169,26 +175,24 @@ for (const ui of ["en", "zh"] as const) {
       const red = factCheck(ORIGINAL_EN, out, { outputLang: "en" }).find((f) => f.level === "red")!;
       await generateResult(ui, out, { outputLang: "English" });
       fireEvent.click(within(card(red.id)).getByRole("button", { name: TXT[ui].remove }));
-      expect(pdfBtn(ui).disabled).toBe(false);
+      expect(exportTrigger(ui).disabled).toBe(false);
       fireEvent.click(within(card(red.id)).getByRole("button", { name: ui === "en" ? "Undo" : "撤销" }));
-      expect(pdfBtn(ui).disabled).toBe(true);
-      expect(mdBtn(ui).disabled).toBe(true);
+      expect(exportTrigger(ui).disabled).toBe(true);
     });
 
-    it("a disabled button does nothing when clicked: no print, no download", async () => {
+    it("a disabled 导出 opens no menu when clicked: no print, no download", async () => {
       stubDownload();
       const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
       await generateResult(ui, redOutput(), { outputLang: "English" });
-      fireEvent.click(pdfBtn(ui));
-      fireEvent.click(mdBtn(ui));
+      fireEvent.click(exportTrigger(ui));
+      expect(screen.queryByRole("menu")).toBeNull();
       expect(print).not.toHaveBeenCalled();
       expect(created).toHaveLength(0);
     });
 
     it("amber items do not block export", async () => {
       await generateIn(ui, mdEnOutput(), mdOriginal, "English");
-      expect(pdfBtn(ui).disabled).toBe(false);
-      expect(mdBtn(ui).disabled).toBe(false);
+      expect(exportTrigger(ui).disabled).toBe(false);
     });
 
     it("the old 'coming soon' hint is gone", async () => {

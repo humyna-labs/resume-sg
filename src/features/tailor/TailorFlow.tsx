@@ -1041,8 +1041,7 @@ export function TailorFlow() {
         <h2 className="wz-sr" data-testid="step-heading" tabIndex={-1}>
           {t("wz.sr.result")}
         </h2>
-        <div className="fgrid res">
-          <ResultView
+        <ResultView
             output={result.output}
             shown={shown}
             findings={result.findings}
@@ -1062,8 +1061,7 @@ export function TailorFlow() {
               setEditing(r);
               setPhase("editing");
             }}
-          />
-        </div>
+        />
         {matchAsking && matchRunning ? <CancelDialog title={t("match.cancelTitle")} onKeep={() => setMatchAsking(false)} onConfirm={stopMatch} /> : null}
         {autosaveNote(
           <>

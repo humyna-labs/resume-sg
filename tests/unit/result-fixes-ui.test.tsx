@@ -14,7 +14,7 @@ import type { Finding, TailorOutput } from "../../src/ai/types.ts";
 import { mdEnOutput, mdOriginal } from "../fixtures/markdown-resume.ts";
 import { clone } from "../fixtures/fact-check-cases.ts";
 import { apiOutput, redOutput, validOutput, ORIGINAL_EN } from "../fixtures/tailor-flow.ts";
-import { TXT, activate, control, generateBtn, generateResult, goNext, main, mainText, norm, resetStores, resultView, scriptedApi, startFlow } from "./flow-helpers.tsx";
+import { TXT, exportTrigger, activate, control, generateBtn, generateResult, goNext, mainText, norm, resetStores, resultView, scriptedApi, startFlow } from "./flow-helpers.tsx";
 import type { L } from "./flow-helpers.tsx";
 
 beforeEach(() => resetStores());
@@ -176,10 +176,7 @@ for (const ui of ["en", "zh"] as const) {
   });
 
   describe(`criterion 8 (H), changed by resume-sg#12: export is enabled once no red item is open, no hint, UI ${ui}`, () => {
-    const exportBtns = () => [
-      within(main()).getByRole("button", { name: TXT[ui].exportPdf }) as HTMLButtonElement,
-      within(main()).getByRole("button", { name: TXT[ui].exportMd }) as HTMLButtonElement,
-    ];
+    const exportBtns = () => [exportTrigger(ui)];
     const toolbar = () => norm(screen.getByTestId("tailor-toolbar").textContent ?? "");
 
     it("a faithful result with no open item: both buttons enabled and no 'coming soon' hint", async () => {

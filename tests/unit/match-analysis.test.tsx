@@ -34,20 +34,20 @@ const SLOT = "jd2cv.session";
 
 const T = {
   en: {
-    tab: /Match analysis/,
+    tab: /^Match/,
     gen: /^Generate match analysis$/,
     how: "How to tell it in the interview",
     footer: "AI analysis for reference only, based only on the resume and job description you pasted",
     removed: (n: number) => `${n} items removed because their quotes were not found`,
-    tabs: ["Check", "What changed", "Not in this version"],
+    tabs: ["Check", "Changes", "Not included"],
   },
   zh: {
-    tab: /匹配分析/,
+    tab: /^匹配/,
     gen: /^生成匹配分析$/,
     how: "面试时怎么讲",
     footer: "AI 分析仅供参考，只基于你粘贴的原简历和职位描述",
     removed: (n: number) => `已删除 ${n} 条无法在原文中找到的内容`,
-    tabs: ["核对结果", "改动清单", "本版未放入"],
+    tabs: ["核对", "改动", "未放入"],
   },
 } as const;
 

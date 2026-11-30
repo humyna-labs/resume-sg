@@ -25,8 +25,8 @@ const B: MaskRow = { type: "person", written: "陈示例" };
 const C: MaskRow = { type: "company", written: "岚帆示范支付" };
 
 const T = {
-  en: { open: "Set up ▾", add: /Add a row/, type: "Type", written: "As written in the original", gen: /^Generate match analysis$/, tab: /Match analysis/ },
-  zh: { open: "设置 ▾", add: /添加一行/, type: "类型", written: "原文里的写法", gen: /^生成匹配分析$/, tab: /匹配分析/ },
+  en: { open: "Set up ▾", add: /Add a row/, type: "Type", written: "As written in the original", gen: /^Generate match analysis$/, tab: /^Match/ },
+  zh: { open: "设置 ▾", add: /添加一行/, type: "类型", written: "原文里的写法", gen: /^生成匹配分析$/, tab: /^匹配/ },
 } as const;
 
 function addRow(lang: L, written: string, type: MaskRow["type"] = "company") {

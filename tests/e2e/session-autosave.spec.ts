@@ -62,7 +62,7 @@ test.describe("session autosave e2e", () => {
     const red = page.locator("[data-finding-id]").filter({ has: page.getByRole("button", { name: "Remove it" }) }).first();
     await red.getByRole("button", { name: "Remove it" }).click();
     await expect(page.getByTestId("resume-preview")).not.toContainText("30%");
-    const exportPdf = page.getByRole("button", { name: /save as pdf/i });
+    const exportPdf = page.getByTestId("result-header").getByRole("button", { name: /^(Export|导出)/ });
     await expect(exportPdf).toBeEnabled();
     await savedStep(page, 5);
     await expect
@@ -73,7 +73,7 @@ test.describe("session autosave e2e", () => {
     await expect(page.getByTestId("tailor-result")).toBeVisible();
     expect(await currentStep(page)).toBe("5");
     await expect(page.getByTestId("resume-preview")).not.toContainText("30%");
-    await expect(page.getByRole("button", { name: /save as pdf/i })).toBeEnabled();
+    await expect(page.getByTestId("result-header").getByRole("button", { name: /^(Export|导出)/ })).toBeEnabled();
     await expect(page.getByRole("tab").first()).toBeVisible();
     await page.screenshot({ path: "test-results/session-restored-result.png", fullPage: true });
 

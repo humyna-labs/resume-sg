@@ -22,7 +22,7 @@ export function downloadMarkdown(resume: Resume, lang: "en" | "zh"): void {
 }
 
 /** Prints with a neutral document title (no name in the browser history); the old title returns after printing or on error. */
-function printWithTitle(lang: "en" | "zh"): void {
+export function printWithTitle(lang: "en" | "zh"): void {
   const old = document.title;
   let done = false;
   const restore = () => {

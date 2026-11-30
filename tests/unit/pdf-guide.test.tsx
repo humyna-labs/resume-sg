@@ -11,7 +11,7 @@ import en from "../../src/i18n/en.ts";
 import zh from "../../src/i18n/zh.ts";
 import { ORIGINAL_EN, crossZhOutput, redOutput, validOutput } from "../fixtures/tailor-flow.ts";
 import { leafValues, shape } from "./dict-helpers.ts";
-import { TXT, generateResult, main, norm, resetStores } from "./flow-helpers.tsx";
+import { exportTrigger, generateResult, norm, openExport, openPdfFromMenu, menuPdf, resetStores } from "./flow-helpers.tsx";
 import type { L } from "./flow-helpers.tsx";
 
 const ORIGINAL_TITLE = "Original Page Title";
@@ -73,7 +73,8 @@ const CASES: [keyof typeof UAS, Key][] = [
   ["other", "other"],
 ];
 
-const pdfBtn = (ui: L) => within(main()).getByRole("button", { name: TXT[ui].exportPdf }) as HTMLButtonElement;
+// #88: Save as PDF is a menu item behind 导出 / Export; the guide's opener is the 导出 trigger.
+const pdfBtn = (ui: L) => exportTrigger(ui);
 const dialog = () => screen.getByRole("dialog");
 const dText = () => norm(dialog().textContent ?? "");
 const dBtn = (name: string | RegExp) => within(dialog()).getByRole("button", { name });
@@ -84,8 +85,7 @@ const focusables = () =>
 function openGuide(ui: L) {
   const b = pdfBtn(ui);
   b.focus();
-  fireEvent.click(b);
-  return b;
+  return openPdfFromMenu(ui);
 }
 const spyPrint = () => vi.spyOn(window, "print").mockImplementation(() => undefined);
 const storageSnapshot = () => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), document.cookie]);
@@ -194,7 +194,7 @@ for (const ui of ["en", "zh"] as const) {
       fireEvent.click(box);
       fireEvent.click(dBtn(t.open));
       expect(print).toHaveBeenCalledTimes(1);
-      fireEvent.click(pdfBtn(ui));
+      openPdfFromMenu(ui);
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(print).toHaveBeenCalledTimes(2);
     });
@@ -216,7 +216,7 @@ for (const ui of ["en", "zh"] as const) {
       openGuide(ui);
       fireEvent.click(within(dialog()).getByRole("checkbox", { name: t.again }));
       fireEvent.click(dBtn(t.open));
-      fireEvent.click(pdfBtn(ui));
+      openPdfFromMenu(ui);
       expect(storageSnapshot()).toBe(before);
     });
 
@@ -232,7 +232,7 @@ for (const ui of ["en", "zh"] as const) {
       const fresh = await import("./flow-helpers.tsx");
       await fresh.generateResult(ui, validOutput(), { outputLang: "English" });
       print.mockClear();
-      fireEvent.click(within(fresh.main()).getByRole("button", { name: fresh.TXT[ui].exportPdf }));
+      fresh.openPdfFromMenu(ui);
       expect(screen.getByRole("dialog")).toBeTruthy();
       expect(print).not.toHaveBeenCalled();
     });
@@ -285,16 +285,18 @@ for (const ui of ["en", "zh"] as const) {
   });
 
   describe(`criterion 7: label and gate, UI ${ui}`, () => {
-    it("the button label is the new one", async () => {
+    it("the menu item's exact name is the new label", async () => {
       await generateResult(ui, validOutput(), { outputLang: "English" });
-      expect(within(main()).getByRole("button", { name: ui === "en" ? "Save as PDF" : "保存为 PDF" })).toBeTruthy();
-      expect(within(main()).queryByRole("button", { name: "另存为 PDF" })).toBeNull();
+      openExport(ui);
+      expect(menuPdf(ui).textContent).toContain(ui === "en" ? "Save as PDF" : "保存为 PDF");
+      expect(screen.queryByRole("menuitem", { name: "另存为 PDF" })).toBeNull();
     });
-    it("with an open red item the button stays disabled and opens no dialog", async () => {
+    it("with an open red item 导出 stays disabled, opens no menu and no dialog", async () => {
       const print = spyPrint();
       await generateResult(ui, redOutput(), { outputLang: "English" });
       expect(pdfBtn(ui).disabled).toBe(true);
       fireEvent.click(pdfBtn(ui));
+      expect(screen.queryByRole("menu")).toBeNull();
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(print).not.toHaveBeenCalled();
     });

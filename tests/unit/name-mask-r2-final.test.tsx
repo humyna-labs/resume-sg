@@ -117,7 +117,7 @@ for (const lang of ["en", "zh"] as const satisfies readonly L[]) {
       const api = scriptedApi([() => matchResponse(validMatch())]);
       renderApp(lang);
       await resultView();
-      fireEvent.click(within(main()).getAllByRole("tab").find((x) => /Match analysis|匹配分析/.test(x.textContent ?? "")) as HTMLElement);
+      fireEvent.click(within(main()).getAllByRole("tab").find((x) => /^(Match|匹配)/.test(x.textContent ?? "")) as HTMLElement);
       state.skip = 0; // row 1: 岚帆示范支付
       fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: lang === "zh" ? /^生成匹配分析$/ : /^Generate match analysis$/ }));
       await waitFor(() => expect(norm(screen.getByRole("tabpanel").textContent ?? "")).toContain(MSG[lang].notSent(1)));

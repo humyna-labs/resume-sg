@@ -35,7 +35,7 @@ import {
   norm,
   renderApp,
   resetStores,
-  resultView,
+  resultView, exportTrigger,
   resumeBox,
   scriptedApi,
   startFlow,
@@ -108,7 +108,7 @@ const findingId = (out: ReturnType<typeof redOutput>) =>
 const card = (id: string) =>
   Array.from(document.querySelectorAll<HTMLElement>("[data-finding-id]")).find((e) => e.dataset.findingId === id) as HTMLElement;
 const exportEnabled = (lang: L) =>
-  (within(main()).getByRole("button", { name: TXT[lang].exportPdf }) as HTMLButtonElement).disabled === false;
+  exportTrigger(lang).disabled === false;
 
 beforeEach(() => {
   resetStores();

@@ -101,10 +101,10 @@ describe("criterion 1: tokens.css defines every value of the spec as a custom pr
     expect((all.match(/var\(--/g) ?? []).length).toBeGreaterThan(40);
   });
 
-  it("uses the breakpoints 760px and 640px", () => {
+  it("uses the breakpoints 1024px (result layout, #88), 760px and 640px", () => {
     const all = CSS_FILES.map((f) => strip(readFileSync(f, "utf8"))).join("\n");
     const widths = new Set([...all.matchAll(/@media[^{]*\(\s*(?:max|min)-width\s*:\s*([\d.]+)px/g)].map((m) => m[1]));
-    expect([...widths].sort()).toEqual(["640", "760"]);
+    expect([...widths].sort()).toEqual(["1024", "640", "760"]);
   });
 });
 

@@ -2135,10 +2135,333 @@ a.card {
   border-top: 1px solid var(--line);
 }
 @media (max-width: 640px) {
-  .wz-result .frow .btn,
-  .wz-result .ftoolbar .btn,
+  .result-header .btn,
   .dlg-head .btn,
   .dlg-foot .btn {
     min-height: 44px;
+  }
+}
+
+/* result page (brief v10.1 part C): header, two panes of one card style, one segmented control */
+.result-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 0 20px;
+}
+.result-title h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.result-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--warn-weak);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 600;
+}
+.result-side {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.result-reason {
+  margin: 0;
+  font-size: 12px;
+  color: var(--warn);
+}
+.export-wrap {
+  position: relative;
+}
+.export-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  display: grid;
+  width: 220px;
+  padding: 6px;
+  background: var(--bg);
+  border-radius: var(--r-input);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14), 0 0 0 0.5px var(--line);
+}
+.export-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+}
+.export-menu [role="menuitem"]:hover,
+.export-menu [role="menuitem"]:focus-visible {
+  background: var(--accent-weak);
+}
+.export-menu small {
+  color: var(--muted);
+  font-size: 12px;
+}
+/* The result page opens with its own title row (stepper, then "Tailored result"); the page hero stays for screen readers only,
+   so the two panes start high enough for the sticky inspector. */
+.main:has(.wz-result) .page-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 384px;
+  gap: 24px;
+  align-items: start;
+  padding-bottom: 24px;
+}
+.pane {
+  min-width: 0;
+  background: var(--bg);
+  border-radius: var(--r-card);
+  box-shadow: 0 0 0 0.5px var(--line), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.pane[hidden],
+.insp-body[hidden] {
+  display: none;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.inspector .card-head {
+  padding: 0 12px;
+}
+.pane-meta {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.doc-canvas {
+  display: grid;
+  gap: 12px;
+  padding: 28px;
+  background: var(--alt);
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+.doc-canvas > * {
+  min-width: 0;
+}
+.doc-canvas .fpreview {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.doc-canvas .tpl-stage {
+  margin-top: 0;
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+.inspector {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.insp-body {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px 20px 20px;
+}
+.insp-body .ffind,
+.insp-body .fsub,
+.insp-body .fpassed {
+  margin-top: 0;
+}
+.insp-body .fgroup {
+  display: grid;
+  gap: 12px;
+}
+.insp-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-input);
+  background: var(--alt);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.insp-summary[data-tone="red"] {
+  background: var(--warn-weak);
+  color: var(--warn);
+}
+.find-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--partial);
+}
+.ffind.red .find-kind {
+  color: var(--warn);
+}
+.find-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 32px;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--seg-bg);
+}
+.seg[data-full] {
+  display: flex;
+  width: 100%;
+}
+.seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.seg[data-full] .seg-item {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 8px;
+}
+.seg-item[aria-checked="true"],
+.seg-item[aria-selected="true"] {
+  background: var(--bg);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+.seg-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--line);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+.seg-count[data-tone="ok"] {
+  background: var(--ok-weak);
+  color: var(--ok);
+}
+.seg-count[data-tone="red"] {
+  background: var(--warn-weak);
+  color: var(--warn);
+}
+.wz-result > .seg {
+  margin: 4px 0 12px;
+}
+@media not all and (min-width: 1024px) {
+  .result-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .result-header {
+    display: block;
+    padding: 20px 0 12px;
+  }
+  .result-title h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .result-side {
+    justify-items: stretch;
+    margin-top: 14px;
+  }
+  .result-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .result-actions .export-wrap {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .result-actions .btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+  .result-reason {
+    text-align: center;
+  }
+  .export-menu {
+    left: 0;
+    width: auto;
+  }
+  .inspector {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+  .doc-canvas {
+    padding: 14px;
+  }
+  .seg[data-full] .seg-item {
+    padding: 0 4px;
+    gap: 4px;
   }
 }

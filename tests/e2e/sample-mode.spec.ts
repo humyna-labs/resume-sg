@@ -44,7 +44,10 @@ test("criterion 6: sample flow with no key and no foreign request", async ({ pag
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    bar.getByRole("button", { name: /download markdown|下载 ?Markdown/i }).click(),
+    (async () => {
+      await page.getByTestId("result-header").getByRole("button", { name: /^(Export|导出)/ }).click();
+      await page.getByRole("menuitem", { name: /download markdown|下载 ?Markdown/i }).click();
+    })(),
   ]);
   const path = await download.path();
   expect(readFileSync(path as string, "utf8")).toContain("Jamie Lin");

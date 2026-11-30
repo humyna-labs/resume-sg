@@ -44,7 +44,7 @@ const ICON = { evidence: "check", partial: "half", missing: "cross" } as const;
 
 const T = {
   en: {
-    tab: /Match analysis/,
+    tab: /^Match/,
     gen: /^Generate match analysis$/,
     from: "From your resume",
     notFound: "Not found in your original resume",
@@ -53,7 +53,7 @@ const T = {
     trigger: /try an example/i,
   },
   zh: {
-    tab: /匹配分析/,
+    tab: /^匹配/,
     gen: /^生成匹配分析$/,
     from: "你的原文",
     notFound: "原简历里没有找到相关内容",

@@ -9,7 +9,7 @@ import { setKey } from "../../src/security/keyStore.ts";
 import { FAKE_KEY, apiOutput, validOutput } from "../fixtures/tailor-flow.ts";
 import { LABEL1, caseByLabel } from "../fixtures/sample-cases.ts";
 import {
-  TXT, deferredApi, generateBtn, generateResult, main, norm, openEditor, renderApp, resetStores, resumeBox, startFlow, typeInto,
+  TXT, deferredApi, exportTrigger, openPdfFromMenu, generateBtn, generateResult, main, norm, openEditor, renderApp, resetStores, resumeBox, startFlow, typeInto,
 } from "./flow-helpers.tsx";
 import type { L } from "./flow-helpers.tsx";
 
@@ -273,9 +273,8 @@ for (const lang of ["en", "zh"] as const) {
   describe(`PDF guide uses the shell, ${lang}`, () => {
     it("no close button; the buttons are Cancel (left) and Open the print window (primary, first focus); role dialog", async () => {
       await generateResult(lang, validOutput(), { outputLang: "English" });
-      const opener = within(main()).getByRole("button", { name: TXT[lang].exportPdf });
-      opener.focus();
-      fireEvent.click(opener);
+      exportTrigger(lang).focus();
+      const opener = openPdfFromMenu(lang); // #88: the 导出 trigger gets focus back, the menu item is gone by then
       const d = screen.getByRole("dialog");
       expect(within(d).getByRole("heading", { name: t.pdf.title })).toBeTruthy();
       expect(within(d).getAllByRole("button").map((b) => norm(b.textContent ?? ""))).toEqual([t.pdf.cancel, t.pdf.open]);
@@ -287,7 +286,7 @@ for (const lang of ["en", "zh"] as const) {
     });
     it("the browser hint sits in a box with an info mark", async () => {
       await generateResult(lang, validOutput(), { outputLang: "English" });
-      fireEvent.click(within(main()).getByRole("button", { name: TXT[lang].exportPdf }));
+      openPdfFromMenu(lang);
       expect(screen.getByRole("dialog").textContent).toContain("ⓘ");
     });
   });
@@ -361,7 +360,7 @@ for (const lang of ["en", "zh"] as const) {
           startFlow(lang);
           fireEvent.click(generateBtn(lang));
           await screen.findByTestId("tailor-result", undefined, { timeout: 4000 });
-          fireEvent.click(within(main()).getAllByRole("tab").find((x) => /匹配分析|Match analysis/.test(x.textContent ?? "")) as HTMLElement);
+          fireEvent.click(within(main()).getAllByRole("tab").find((x) => /^(Match|匹配)/.test(x.textContent ?? "")) as HTMLElement);
           fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: lang === "en" ? /^Generate match analysis$/ : /^生成匹配分析$/ }));
           await waitFor(() => expect(n).toBe(2));
         }

@@ -136,7 +136,7 @@ for (const lang of LANGS) {
       seedSession({ original: `${ORIGINAL_EN}\n${LIKE}`, jd: JD_EN });
       const api = deferredApi();
       renderApp(lang);
-      const tab = within(main()).getAllByRole("tab").find((x) => (lang === "zh" ? /匹配分析/ : /Match analysis/).test(x.textContent ?? ""));
+      const tab = within(main()).getAllByRole("tab").find((x) => (lang === "zh" ? /^匹配/ : /^Match/).test(x.textContent ?? ""));
       fireEvent.click(tab as HTMLElement);
       fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: lang === "zh" ? /^生成匹配分析$/ : /^Generate match analysis$/ }));
       await waitFor(() => expect(has(m.notSent)).toBe(true), wait3);
@@ -240,7 +240,7 @@ for (const lang of LANGS) {
       seedSession();
       const api = deferredApi();
       renderApp(lang);
-      const tab = within(main()).getAllByRole("tab").find((x) => (lang === "zh" ? /匹配分析/ : /Match analysis/).test(x.textContent ?? ""));
+      const tab = within(main()).getAllByRole("tab").find((x) => (lang === "zh" ? /^匹配/ : /^Match/).test(x.textContent ?? ""));
       fireEvent.click(tab as HTMLElement);
       fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: lang === "zh" ? /^生成匹配分析$/ : /^Generate match analysis$/ }));
       await waitFor(() => expect(api.fetch).toHaveBeenCalledTimes(1));

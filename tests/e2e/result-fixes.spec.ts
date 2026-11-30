@@ -57,6 +57,8 @@ test("criterion 4: a card with a 200-character unbroken string has no horizontal
   expect(await cards.count()).toBeGreaterThanOrEqual(3);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
+    // #88: below 1024 px the single pane starts on 简历; the finding cards are in the 核对 pane
+    if (width < 1024) await page.getByRole("tab", { name: /^(Check|核对)/ }).or(page.getByRole("radio", { name: /^(Check|核对)/ })).first().click();
     const bad = await cards.evaluateAll((els) =>
       els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => `${(e.textContent ?? "").slice(0, 40)}: ${e.scrollWidth} > ${e.clientWidth}`),
     );
@@ -89,10 +91,13 @@ test("criterion 4: the two groups are shown with their headings and actions", as
 // ---------------------------------------------------------------- criterion 8: export hint
 test("criterion 8 (changed by resume-sg#12): both export buttons are enabled and the 'Export coming soon' hint is gone", async ({ page }) => {
   await generate(page, mdZhOutput(), mdOriginal, "中文");
-  const bar = page.getByTestId("tailor-toolbar");
-  await expect(bar.getByRole("button", { name: /save as pdf|保存为 ?PDF/i })).toBeEnabled();
-  await expect(bar.getByRole("button", { name: /download markdown|下载 ?Markdown/i })).toBeEnabled();
-  await expect(bar).not.toContainText(/Export coming soon|导出即将上线/);
+  const header = page.getByTestId("result-header");
+  await expect(header.getByRole("button", { name: /^(Export|导出)/ })).toBeEnabled();
+  await header.getByRole("button", { name: /^(Export|导出)/ }).click();
+  await expect(page.getByRole("menuitem", { name: /^(Save as PDF|保存为 PDF)$/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /^(Download Markdown|下载 Markdown)$/ })).toBeVisible();
+  await expect(page.getByTestId("tailor-result")).not.toContainText(/Export coming soon|导出即将上线/);
+  await expect(header).not.toContainText(/Export coming soon|导出即将上线/);
 });
 
 // ---------------------------------------------------------------- criteria 6 and 7 in both templates and both languages
