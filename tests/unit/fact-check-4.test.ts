@@ -339,16 +339,14 @@ describe("criterion 6: the exact texts", () => {
   const D = { en, zh } as const;
   const T = {
     en: {
-      "home.badge": "Dates and numbers checked by code",
-      "home.note": "Dates, numbers and the source of every line are checked against your original. Anything that cannot be matched is highlighted, and export waits until the red items are dealt with.",
-      "home.reason.3.body": "The AI only rephrases, reorders, merges and translates. Code then checks dates, numbers and where every line came from; when the output is in another language, you compare titles and names yourself.",
+      "home.note": "Dates, numbers and the source of every line are checked against your original, in code.",
+      "home.reason.3.body": "The AI only rewrites, reorders and translates. Code checks dates, numbers and sources line by line; anything that doesn't match turns red and blocks export.",
       "flow.green": "All dates, numbers and sources were found in your original",
       "flow.greenCross": "All dates and numbers were found in your original. Titles, degrees and names are in another language, so compare them with the original.",
     },
     zh: {
-      "home.badge": "日期和数字由代码核对",
-      "home.note": "日期、数字和每一句的出处都会和原简历核对，对不上的会标出来；红色项处理完之前不能导出。",
-      "home.reason.3.body": "AI 只改写、调整顺序、合并和翻译。之后由代码核对日期、数字和每一句的出处；输出换了语言时，职位和名称需要你对照原文确认。",
+      "home.note": "日期、数字和每一句的出处，都由代码和原简历逐条核对。",
+      "home.reason.3.body": "AI 只改写、调整顺序和翻译。代码逐条核对日期、数字和出处，对不上的标红，处理完才能导出。",
       "flow.green": "日期、数字和出处都能在原简历里找到",
       "flow.greenCross": "日期和数字都能在原简历里找到。职位、学历和名称换了语言，请对照原文看一遍。",
     },

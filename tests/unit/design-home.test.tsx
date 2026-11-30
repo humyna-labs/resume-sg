@@ -1,6 +1,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/App.tsx";
+import en from "../../src/i18n/en.ts";
+import zh from "../../src/i18n/zh.ts";
 
 // Criterion 3 and 4 of #19: exact Home texts from the design reference, both languages.
 // Class names are free; everything is found by role, tag and text. Synthetic sample only (Jamie Lin / 林嘉明).
@@ -12,10 +14,12 @@ const REPO = "https://github.com/humyna-labs/resume-sg";
 const T = {
   zh: {
     start: "开始定制",
-    eyebrow: ["免费", "无需注册", "不存你的任何数据"],
-    h1Plain: "简历，",
-    h1Muted: "对准这个岗位。",
-    sub: "粘贴职位描述，AI 帮你把简历改成这个岗位要的样子：1 到 2 页，中文或英文，不编造任何经历。",
+    trust: "免费 · 无需注册 · 我们不保存你的简历",
+    trustPhone: "免费 · 无需注册 · 不保存你的简历",
+    h1: "每个岗位，一份对口的简历。",
+    h1Clauses: ["每个岗位，", "一份对口的简历。"],
+    sub: "贴上职位描述，AI 按岗位要求改写你的简历。每一句都能在原简历里找到出处。",
+    subClauses: ["贴上职位描述，AI 按岗位要求改写你的简历。", "每一句都能在原简历里找到出处。"],
     how: "了解工作原理 ›",
     example: "看个例子 ›",
     jdTag: "职位描述",
@@ -29,33 +33,35 @@ const T = {
       "幂等支付接口峰值每秒 1,200 笔交易",
       "14 个服务迁移到 Kafka 事件架构，零停机",
     ],
+    src: [/^出处：原简历 · 星河支付 第 2 条$/, /^出处：原简历 · 星河支付 第 1 条$/, /^出处：原简历 · 明川科技 第 1 条$/],
     bolds: ["清算服务", "Kafka"],
-    badge: "日期和数字由代码核对",
-    note: "日期、数字和每一句的出处都会和原简历核对，对不上的会标出来；红色项处理完之前不能导出。",
-    s1: "放心用，是因为这三点",
-    s1l: "不注册、不收费、不存数据，AI 也不替你编造经历。",
+    note: "日期、数字和每一句的出处，都由代码和原简历逐条核对。",
+    s1: "放心用的三个理由",
+    s1l: "不注册，不收费，AI 也不替你编造经历。",
     f: [
-      ["完全免费", "没有付费功能，没有广告，也不用注册。AI 用你自己的 Anthropic key，按实际用量向 Anthropic 付费。"],
-      ["数据安全", "我们没有服务器，不存任何数据。key 默认只在当前页面的内存里，只发给 Anthropic。"],
-      ["绝不编造", "AI 只改写、调整顺序、合并和翻译。之后由代码核对日期、数字和每一句的出处；输出换了语言时，职位和名称需要你对照原文确认。"],
+      ["完全免费", "没有付费功能，也没有广告。AI 用你自己的 Anthropic key，用多少付多少，直接付给 Anthropic。"],
+      ["数据留在你的浏览器", "我们没有服务器。简历只在你点 AI 生成时发给 Anthropic；名称表里的名字会先换成代号。"],
+      ["每一句都有出处", "AI 只改写、调整顺序和翻译。代码逐条核对日期、数字和出处，对不上的标红，处理完才能导出。"],
     ],
     s2: "三步完成",
     s2l: "每个岗位一份简历，几分钟就够。",
     st: [
-      ["放入原简历", "粘贴原简历的文字让 AI 整理，或者逐项填写。"],
-      ["粘贴职位描述", "选择中文或英文，以及定制方式：均衡、突出成果或转行。"],
-      ["核对并导出", "看改动清单和标红项，选模板，导出 PDF 或 Markdown。"],
+      ["放入原简历", "粘贴原简历，或者逐项填写。"],
+      ["贴上职位描述", "选中文或英文，再选定制方式：均衡、突出成果或转行。"],
+      ["核对后导出", "看改动和标红项，选模板，导出 PDF 或 Markdown。"],
     ],
-    band: "为下一个岗位，准备一份对的简历。",
+    band: "下一个岗位，从一份对口的简历开始。",
     foot: ["隐私", "MIT 许可证", "源代码", "联系我们"],
     footL: "JD2CV · 独立开源项目",
   },
   en: {
     start: "Start",
-    eyebrow: ["Free", "No sign-up", "We store nothing"],
-    h1Plain: "Your resume,",
-    h1Muted: "aimed at this job.",
-    sub: "Paste a job description and AI tailors your resume to it: one or two pages, in English or Chinese, with nothing made up.",
+    trust: "Free · No sign-up · We don't keep your resume",
+    trustPhone: "Free · No sign-up · We don't keep your resume",
+    h1: "A resume for every job.",
+    h1Clauses: ["A resume for every job."],
+    sub: "Paste the job description. AI rewrites your resume for it, and every line traces back to what you wrote.",
+    subClauses: ["Paste the job description. ", "AI rewrites your resume for it, and every line traces back to what you wrote."],
     how: "How it works ›",
     example: "See an example ›",
     jdTag: "Job description",
@@ -73,24 +79,24 @@ const T = {
       "Idempotent payment API handling 1,200 transactions per second at peak",
       "Moved 14 services to Kafka events with zero downtime",
     ],
+    src: [/^Source: your resume · .+, line 2$/, /^Source: your resume · .+, line 1$/, /^Source: your resume · .+, line 1$/],
     bolds: ["settlement service", "Kafka"],
-    badge: "Dates and numbers checked by code",
-    note: "Dates, numbers and the source of every line are checked against your original. Anything that cannot be matched is highlighted, and export waits until the red items are dealt with.",
-    s1: "Three reasons you can trust it",
-    s1l: "No account, no fee, no stored data, and the AI never invents your experience.",
+    note: "Dates, numbers and the source of every line are checked against your original, in code.",
+    s1: "Three reasons to trust it",
+    s1l: "No sign-up, no fee, and the AI doesn't invent your experience.",
     f: [
-      ["Free", "No paid features, no ads, no sign-up. The AI runs on your own Anthropic key; you pay Anthropic only for what you use."],
-      ["Your data stays yours", "We have no server and store nothing. Your key lives in this page's memory by default and goes only to Anthropic."],
-      ["Never invents facts", "The AI only rephrases, reorders, merges and translates. Code then checks dates, numbers and where every line came from; when the output is in another language, you compare titles and names yourself."],
+      ["Free", "No paid features and no ads. The AI runs on your own Anthropic key; you pay Anthropic only for what you use."],
+      ["Your data stays in your browser", "We have no server. Your resume goes to Anthropic only when you click an AI action, and names in your name table are replaced first."],
+      ["Every line has a source", "The AI only rewrites, reorders and translates. Code checks dates, numbers and sources line by line; anything that doesn't match turns red and blocks export."],
     ],
     s2: "Three steps",
-    s2l: "One resume per job, in a few minutes.",
+    s2l: "One resume per job, in minutes.",
     st: [
-      ["Add your resume", "Paste your resume text for the AI to organise, or fill in the form."],
-      ["Paste the job description", "Pick English or Chinese and a mode: Balanced, Results-first or Career switch."],
-      ["Check and export", "Review what changed and anything in red, pick a template, export PDF or Markdown."],
+      ["Add your resume", "Paste it, or fill it in."],
+      ["Paste the job description", "Pick Chinese or English and a mode: Balanced, Results first or Career change."],
+      ["Check and export", "Review the changes and red items, pick a template, export PDF or Markdown."],
     ],
-    band: "Get the right resume for your next job.",
+    band: "Your next job starts with the right resume.",
     foot: ["Privacy", "MIT licence", "Source code", "Contact"],
     footL: "JD2CV · an independent open-source project",
   },
@@ -135,43 +141,65 @@ afterEach(() => {
 for (const lang of ["en", "zh"] as const) {
   const c = T[lang];
   describe(`Home design-spec v1 texts, ${lang}`, () => {
-    it("eyebrow pill carries the three claims", () => {
+    it("the old eyebrow is gone; the trust line follows the CTAs", () => {
       setup(lang);
-      expectText(main(), c.eyebrow.join(" · "));
+      const m = main();
+      const old = lang === "en" ? "We store nothing" : "不存你的任何数据";
+      expect(norm(m.textContent)).not.toContain(old);
+      expect(m.querySelector(".eyebrow")).toBeNull();
+      const trust = within(m).getByTestId("home-trust");
+      const dots = (x: string) => x.replace(/\s*·\s*/g, " · ").replace(/\s+/g, " ").trim();
+      expect(dots(norm(trust.textContent))).toBe(dots(c.trust));
+      const cta = within(m).getAllByRole("link", { name: c.start })[0] as HTMLElement;
+      expect(cta.compareDocumentPosition(trust) & Node.DOCUMENT_POSITION_FOLLOWING, "trust line after the CTA").toBeTruthy();
+      expect(within(m).getByTestId("home-hero").contains(trust)).toBe(true);
     });
 
-    it("h1 has the plain half and a separate muted second-half element", () => {
+    it("the h1 is the exact text, one span per clause", () => {
       setup(lang);
       const h1 = screen.getByRole("heading", { level: 1 });
-      expect(norm(h1.textContent)).toBe(`${c.h1Plain}${lang === "en" ? " " : ""}${c.h1Muted}`);
-      const muted = Array.from(h1.children).filter((e) => norm(e.textContent) === c.h1Muted);
-      expect(muted.length, "second half must be its own child element").toBe(1);
-      expect(norm(h1.firstChild?.textContent)).toBe(c.h1Plain);
+      expect(norm(h1.textContent)).toBe(c.h1);
+      const spans = Array.from(h1.querySelectorAll(":scope > span")).map((e) => norm(e.textContent));
+      expect(spans.join(lang === "zh" ? "" : " ")).toBe(c.h1);
+      if (lang === "zh") expect(spans).toEqual(c.h1Clauses.map(norm)); // 每个岗位，/ 一份对口的简历。
+      for (const t of spans.slice(0, -1)) expect(t, "a clause ends at a clause mark").toMatch(/[，。,.]$/);
     });
 
-    it("sub line, primary button to #/app and ghost link to #/how-it-works", () => {
+    it("sub line (one span per clause), primary button to #/app, example text link to #/example", () => {
       setup(lang);
       const m = within(main());
-      expectText(main(), c.sub);
+      const sub = main().querySelector("p.sub") ?? withText(main(), c.sub, "p")[0];
+      expect(sub, "the sub paragraph").toBeTruthy();
+      expect(norm(sub?.textContent)).toBe(c.sub);
+      const spans = Array.from(sub?.querySelectorAll(":scope > span") ?? []).map((e) => norm(e.textContent));
+      // every clause (ending at ， 。 , or .) is its own span, so lines break only at those marks
+      expect(spans.length).toBeGreaterThanOrEqual(c.subClauses.length);
+      expect(spans.join(lang === "zh" ? "" : " ")).toBe(c.sub);
+      for (const t of spans.slice(0, -1)) expect(t, "a clause ends at a clause mark").toMatch(/[，。,.]$/);
       const starts = m.getAllByRole("link", { name: c.start });
       expect(starts.length).toBeGreaterThanOrEqual(2); // hero and closing band
       for (const a of starts) expect(a.getAttribute("href")).toBe("#/app");
-      // resume-sg#20: the ghost button is now "See an example"; How it works is a text link under the visual
       expect(m.getByRole("link", { name: c.example }).getAttribute("href")).toBe("#/example");
       expect(m.getByRole("link", { name: c.how }).getAttribute("href")).toBe("#/how-it-works");
     });
 
-    it("JD to AI to tailored resume visual: two cards and the arrow, from HTML and CSS", () => {
+    it("product shot: JD column before the tailored column, three ticks and three source lines, no AI arrow, no img", () => {
       setup(lang);
       const m = main();
-      for (const s of [c.jdTag, c.jdT, c.cvTag, c.cvT, c.badge, "AI →"]) expectText(m, s);
-      for (const s of c.jd) expectText(m, s);
-      for (const s of c.cv) expectText(m, s);
+      const shot = within(m).getByTestId("home-shot");
+      expect(shot.closest("a"), "the shot is not a link").toBeNull();
+      expect(shot.querySelector("a")).toBeNull();
+      for (const x of [c.jdTag, c.jdT, c.cvTag, c.cvT]) expect(withText(shot, x).length, x).toBeGreaterThan(0);
+      for (const x of c.jd) expectText(shot, x);
+      for (const x of c.cv) expectText(shot, x); // each tailored line in its own element, apart from the source line
+      expect(norm(m.textContent)).not.toContain("AI →");
       expect(m.querySelectorAll("img").length).toBe(0);
-      // order in the document: JD card, arrow, resume card
-      const text = norm(m.textContent);
-      expect(text.indexOf(c.jdT)).toBeLessThan(text.indexOf("AI →"));
-      expect(text.indexOf("AI →")).toBeLessThan(text.indexOf(c.cvT));
+      const text = norm(shot.textContent);
+      expect(text.indexOf(c.jdT)).toBeLessThan(text.indexOf(c.cvT));
+      expect((shot.textContent ?? "").match(/✓/g)?.length ?? 0, "three green ticks").toBe(3);
+      const srcs = Array.from(shot.querySelectorAll("*")).filter((e) => e.children.length === 0 && /^(出处|Source)/.test(norm(e.textContent)));
+      expect(srcs.map((e) => norm(e.textContent))).toHaveLength(3);
+      srcs.forEach((e, i) => expect(norm(e.textContent)).toMatch(c.src[i] as RegExp));
     });
 
     it("JD keywords are in mark elements, bold phrases in b elements, as React elements", () => {
@@ -184,12 +212,16 @@ for (const lang of ["en", "zh"] as const) {
       expect(main().textContent ?? "").not.toMatch(/<\/?(span|mark|b)>/);
     });
 
-    it("note under the visual", () => {
+    it("caption under the shot, with the how-it-works link in the same row", () => {
       setup(lang);
-      expectText(main(), c.note);
+      const cap = withText(main(), c.note).at(-1) as Element;
+      expect(cap, "caption element").toBeTruthy();
+      const how = within(main()).getByRole("link", { name: c.how });
+      expect(cap.parentElement?.contains(how)).toBe(true);
+      expect(cap.contains(how)).toBe(false);
     });
 
-    it("three reason cards with icons, then the lead", () => {
+    it("three reason tiles with icons, then the lead", () => {
       setup(lang);
       const m = main();
       expect(within(m).getByRole("heading", { level: 2, name: c.s1 })).toBeTruthy();
@@ -203,7 +235,7 @@ for (const lang of ["en", "zh"] as const) {
       });
     });
 
-    it("three step cards numbered 1 to 3", () => {
+    it("three step tiles numbered 01 to 03", () => {
       setup(lang);
       const m = main();
       expect(within(m).getByRole("heading", { level: 2, name: c.s2 })).toBeTruthy();
@@ -214,11 +246,11 @@ for (const lang of ["en", "zh"] as const) {
         const card = cardOf(m, h3, titles.filter((_, j) => j !== i));
         const text = norm(card.textContent);
         expect(text).toContain(body);
-        expect(text.startsWith(String(i + 1)), `step number ${i + 1} before the title`).toBe(true);
+        expect(text.startsWith(`0${i + 1}`), `step numeral 0${i + 1} before the title`).toBe(true);
       });
     });
 
-    it("closing band with a heading and a button to #/app", () => {
+    it("closing band: the new closing line and a button to #/app", () => {
       setup(lang);
       const h2 = within(main()).getByRole("heading", { level: 2, name: c.band });
       const band = cardOf(main(), h2, [c.s2, c.s1]);
@@ -236,6 +268,15 @@ for (const lang of ["en", "zh"] as const) {
       expect(f.getByRole("link", { name: c.foot[3] }).getAttribute("href")).toBe("#/contact");
       const text = norm(footer().textContent);
       expect(text.indexOf(c.footL)).toBeLessThan(text.indexOf(c.foot[0]));
+    });
+
+    it("dictionaries: plain-string h1 and sub, phone trust line is its own key, old keys gone", () => {
+      const d = (lang === "en" ? en : zh) as unknown as Record<string, unknown>;
+      expect(d["home.h1"]).toBe(c.h1);
+      expect(d["home.sub"]).toBe(c.sub);
+      expect(Object.values(d)).toContain(c.trust);
+      expect(Object.values(d)).toContain(c.trustPhone);
+      for (const k of ["home.eyebrow.1", "home.eyebrow.2", "home.eyebrow.3", "home.badge", "home.arrow"]) expect(d[k], k).toBeUndefined();
     });
 
     it("exactly one h1 and no template leftovers; sample data is synthetic", () => {

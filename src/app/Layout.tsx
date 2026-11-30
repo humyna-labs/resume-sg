@@ -48,12 +48,12 @@ export function Layout({ children }: { children: ReactNode }) {
                 {label}
               </a>
             ))}
-            <a className="btn btn-sm btn-primary" href="#/app" onClick={close}>
-              {t("nav.start")}
-            </a>
             <button type="button" className="lang" onClick={() => setLang(lang === "zh" ? "en" : "zh")}>
               <span lang={lang === "zh" ? "en" : "zh-CN"}>{t("nav.switch")}</span>
             </button>
+            <a className="btn btn-sm btn-nav btn-primary" href="#/app" onClick={close}>
+              {t("nav.start")}
+            </a>
             <button
               type="button"
               className="menu"
