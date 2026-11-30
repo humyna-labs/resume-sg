@@ -30,35 +30,36 @@ const strings = {
   "nav.menu": "Menu",
   "footer.contact": "Contact",
   "footer.line": "JD2CV · an independent open-source project",
-  "home.eyebrow.1": "Free",
-  "home.eyebrow.2": "No sign-up",
-  "home.eyebrow.3": "We store nothing",
-  "home.sub": "Paste a job description and AI tailors your resume to it: one or two pages, in English or Chinese, with nothing made up.",
+  "home.h1": "A resume for every job.",
+  "home.trust": "Free · No sign-up · We don't keep your resume",
+  "home.trustPhone": "Free · No sign-up · We don't keep your resume",
+  "home.src.1": "Source: your resume · Xinghe Pay, line 2",
+  "home.src.2": "Source: your resume · Xinghe Pay, line 1",
+  "home.src.3": "Source: your resume · Mingchuan Tech, line 1",
+  "home.sub": "Paste the job description. AI rewrites your resume for it, and every line traces back to what you wrote.",
   "home.how": "How it works ›",
   "home.jdTag": "Job description",
   "home.jdTitle": "Senior Backend Engineer · Payments",
-  "home.arrow": "AI →",
   "home.cvTag": "Tailored resume",
   "home.cvTitle": "Jamie Lin · Senior Backend Engineer",
-  "home.badge": "Dates and numbers checked by code",
-  "home.note": "Dates, numbers and the source of every line are checked against your original. Anything that cannot be matched is highlighted, and export waits until the red items are dealt with.",
-  "home.reasons.title": "Three reasons you can trust it",
-  "home.reasons.lead": "No account, no fee, no stored data, and the AI never invents your experience.",
+  "home.note": "Dates, numbers and the source of every line are checked against your original, in code.",
+  "home.reasons.title": "Three reasons to trust it",
+  "home.reasons.lead": "No sign-up, no fee, and the AI doesn't invent your experience.",
   "home.reason.1.title": "Free",
-  "home.reason.1.body": "No paid features, no ads, no sign-up. The AI runs on your own Anthropic key; you pay Anthropic only for what you use.",
-  "home.reason.2.title": "Your data stays yours",
-  "home.reason.2.body": "We have no server and store nothing. Your key lives in this page's memory by default and goes only to Anthropic.",
-  "home.reason.3.title": "Never invents facts",
-  "home.reason.3.body": "The AI only rephrases, reorders, merges and translates. Code then checks dates, numbers and where every line came from; when the output is in another language, you compare titles and names yourself.",
+  "home.reason.1.body": "No paid features and no ads. The AI runs on your own Anthropic key; you pay Anthropic only for what you use.",
+  "home.reason.2.title": "Your data stays in your browser",
+  "home.reason.2.body": "We have no server. Your resume goes to Anthropic only when you click an AI action, and names in your name table are replaced first.",
+  "home.reason.3.title": "Every line has a source",
+  "home.reason.3.body": "The AI only rewrites, reorders and translates. Code checks dates, numbers and sources line by line; anything that doesn't match turns red and blocks export.",
   "home.steps.title": "Three steps",
-  "home.steps.lead": "One resume per job, in a few minutes.",
+  "home.steps.lead": "One resume per job, in minutes.",
   "home.step.1.title": "Add your resume",
-  "home.step.1.body": "Paste your resume text for the AI to organise, or fill in the form.",
+  "home.step.1.body": "Paste it, or fill it in.",
   "home.step.2.title": "Paste the job description",
-  "home.step.2.body": "Pick English or Chinese and a mode: Balanced, Results-first or Career switch.",
+  "home.step.2.body": "Pick Chinese or English and a mode: Balanced, Results first or Career change.",
   "home.step.3.title": "Check and export",
-  "home.step.3.body": "Review what changed and anything in red, pick a template, export PDF or Markdown.",
-  "home.band": "Get the right resume for your next job.",
+  "home.step.3.body": "Review the changes and red items, pick a template, export PDF or Markdown.",
+  "home.band": "Your next job starts with the right resume.",
   "page.app": "Tailor your resume",
   "page.how": "How it works",
   "page.faq": "FAQ",
@@ -571,7 +572,6 @@ const strings = {
 export type RichPart = string | { span: string } | { mark: string } | { b: string };
 export type RichLine = readonly RichPart[];
 export interface Rich {
-  "home.h1": RichLine;
   "home.jd": readonly RichLine[];
   "home.cv": readonly RichLine[];
 }
@@ -579,7 +579,6 @@ export type StrKey = keyof typeof strings;
 export type Dict = Record<StrKey, string> & { rich: Rich };
 
 const rich: Rich = {
-  "home.h1": ["Your resume, ", { span: "aimed at this job." }],
   "home.jd": [
     ["Own the design of the core ", { mark: "settlement" }, " platform"],
     ["Experience with ", { mark: "high-throughput" }, " systems and ", { mark: "Kafka" }],
