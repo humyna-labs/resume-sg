@@ -1955,11 +1955,6 @@ a.card {
   color: var(--accent);
   font-weight: 600;
 }
-.ex-case {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
 .ex-block {
   min-width: 0;
 }
@@ -1969,11 +1964,6 @@ a.card {
   font-size: 14px;
   color: var(--text-2);
   line-height: 1.6;
-}
-.ex-orig summary {
-  cursor: pointer;
-  font-weight: 700;
-  margin-bottom: 8px;
 }
 .ex-chips {
   display: flex;
@@ -1987,47 +1977,178 @@ a.card {
   padding: 4px 12px;
   font-size: 13px;
 }
-.ex-tailored-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+
+/* example page (brief v10.1 part E): sticky example bar, centred title, the tailor page's stepper, the result layout */
+.example-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
 }
-.ex-pages {
+.example-bar-in {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 1200px;
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+.exnote {
+  flex: 1;
+  min-width: 0;
   font-size: 13px;
+  color: var(--muted);
+}
+.expill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  background: var(--purple-weak);
+  color: var(--purple);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.result-tag.example-tag,
+.paper-label,
+.ex-step-pill {
+  background: var(--purple-weak);
+  color: var(--purple);
+}
+.ptitle {
+  padding: 28px 0 4px;
+  text-align: center;
+}
+.ptitle h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.ptitle p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+.wz-lead-pill {
+  display: flex;
+  align-items: flex-start;
+  margin-right: 8px;
+}
+.ex-step-pill {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.paper-label {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.doc-canvas .paper-fit {
+  position: relative;
+}
+.ex-count-note {
+  margin: 4px 0 0;
+}
+.ex-counts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
   color: var(--text-2);
 }
-.ex-stage {
-  margin-top: 12px;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
+.ex-counts li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
 }
-.ex-check {
-  margin: 0;
-  font-weight: 600;
+.ex-counts b {
+  color: var(--ok);
 }
-.ex-check.bad {
+.ex-counts b[data-tone="red"] {
   color: var(--warn);
 }
-.ex-ctas {
-  display: flex;
-  flex-wrap: wrap;
+.ex-check-panel {
+  display: grid;
   gap: 12px;
 }
-.ex-honesty {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--text-2);
-}
-@media (max-width: 760px) {
-  .ex-ctas .btn {
-    width: 100%;
-  }
-}
-.ex-check.good {
+.insp-summary.ex-ok {
+  background: var(--ok-weak);
   color: var(--ok);
+  font-weight: 600;
+}
+.example-page .inspector {
+  top: 80px;
+  max-height: calc(100vh - 96px);
+}
+/* the example page's nav is the reference's 52 px (plus its hairline), so the bar sits right under it */
+.shell:has(.example-page) .nav-bar {
+  height: 52px;
+}
+.example-switch {
+  margin-bottom: 12px;
+}
+.example-bottom-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  gap: 6px;
+  padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.94);
+  border-top: 1px solid var(--line);
+}
+.example-bottom-bar .btn {
+  width: 100%;
+  min-width: 0;
+}
+.example-bottom-bar .btn-primary {
+  height: 44px;
+}
+.example-bottom-bar .btn-ghost {
+  height: 44px;
+}
+@media (max-width: 640px) {
+  .example-bar-in {
+    height: auto;
+    min-height: 48px;
+    padding: 10px 16px;
+    gap: 8px;
+  }
+  .example-page .inspector {
+    top: auto;
+    max-height: none;
+  }
+  .ptitle {
+    padding: 4px 0 10px;
+    text-align: left;
+  }
+  .ptitle h1 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .wz-lead-pill {
+    display: none;
+  }
 }
 
 .pdfguide {

@@ -33,7 +33,7 @@ function zhRunValue(run: string): number | null {
 // Number units compare by value: 18 万 = 180,000 = 180k.
 const UNITS: Record<string, number> = { 万: 1e4, 千: 1e3, 亿: 1e8, k: 1e3, m: 1e6, b: 1e9 };
 
-function extractNumbers(text: string): NumToken[] {
+export function extractNumbers(text: string): NumToken[] {
   const out: NumToken[] = [];
   const digits = /(S\$|US\$|[$¥￥€£])?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s?[万千亿]|[kKmMbB](?![A-Za-z]))?(%)?/g;
   for (const m of text.matchAll(digits)) {

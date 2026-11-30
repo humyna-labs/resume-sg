@@ -15,6 +15,7 @@ import { toResume } from "./apply.ts";
 import { MatchPanel } from "./MatchPanel.tsx";
 import type { MatchPanelProps } from "./MatchPanel.tsx";
 import type { OutputLang, TailorMode } from "../../ai/tailor.ts";
+import type { CheckCounts, CheckKind } from "../../examples/checkCounts.ts";
 
 export interface ResultSnapshot {
   originalLen: number;
@@ -79,6 +80,13 @@ function whereLabel(where: string, out: TailorOutput, t: T): string {
   return parts.join(" · ");
 }
 
+const COUNT_KINDS: { id: CheckKind; label: StrKey }[] = [
+  { id: "entries", label: "ex.kind.entries" },
+  { id: "numbers", label: "ex.kind.numbers" },
+  { id: "dates", label: "ex.kind.dates" },
+  { id: "orgs", label: "ex.kind.orgs" },
+];
+
 const KIND_KEY: Record<Finding["kind"], StrKey> = {
   source: "flow.f.source",
   number: "flow.f.number",
@@ -97,12 +105,15 @@ function FindingRow({
   out,
   onDecide,
   onAddName,
+  readOnly,
 }: {
   f: Finding;
   decision: Decision | undefined;
   out: TailorOutput;
   onDecide: (id: string, d: Decision | null) => void;
   onAddName?: (f: Finding) => void;
+  /** The example page: the finding is shown, its actions are not. */
+  readOnly?: boolean;
 }) {
   const t = useT();
   const red = f.level === "red";
@@ -129,7 +140,7 @@ function FindingRow({
         {t("flow.where")}
         {whereLabel(f.where, out, t)}
       </div>
-      {status ? (
+      {readOnly ? null : status ? (
         <div className="facts">
           <span className="fstatus">{t(status)}</span>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => onDecide(f.id, null)}>
@@ -231,6 +242,8 @@ export interface ResultProps {
   match: MatchPanelProps;
   /** "Add to the name table" on a name line of the Check tab (resume-sg#49). */
   onAddName?: (f: Finding) => void;
+  /** The example page (resume-sg#89): a read-only result with live check counts; the example bar holds the actions. */
+  exampleView?: { counts: CheckCounts };
 }
 
 const decisionOpen = (d: Decision | undefined): boolean => d !== "removed" && d !== "kept" && d !== "added";
@@ -314,14 +327,15 @@ export function ResultView(p: ResultProps) {
   };
   const TAB_LABEL: Record<TabId, StrKey> = { check: "res.tab.check", changes: "res.tab.changes", notIncluded: "res.tab.notIncluded", match: "res.tab.match" };
   const tabItems = (ids: TabId[]) => ids.map((id) => ({ id, label: withCount(t(TAB_LABEL[id]), id) }));
-  const row = (f: Finding) => <FindingRow key={f.id} f={f} decision={p.decisions[f.id]} out={p.output} onDecide={p.onDecide} onAddName={p.onAddName} />;
+  const ex = p.exampleView;
+  const row = (f: Finding) => <FindingRow key={f.id} f={f} decision={p.decisions[f.id]} out={p.output} onDecide={p.onDecide} onAddName={p.onAddName} readOnly={ex !== undefined} />;
 
   const facts = [
     `${t("flow.sum.resume")} ${fmt(p.snapshot.originalLen)} ${t("flow.chars")}`,
     `${t("flow.sum.jd")} ${fmt(p.snapshot.jdLen)} ${t("flow.chars")}`,
     p.snapshot.lang === "zh" ? t("tpl.chinese") : t("tpl.english"),
     t(MODE_KEY[p.snapshot.mode]),
-    p.example ? "" : p.snapshot.modelName,
+    p.example || ex ? "" : p.snapshot.modelName,
   ]
     .filter((x) => x !== "")
     .join(" · ");
@@ -346,9 +360,13 @@ export function ResultView(p: ResultProps) {
     <>
       <header className="result-header" data-testid="result-header">
         <div className="result-title">
-          <h2>{t("res.title")}</h2>
+          <h2>{t(ex ? "ex.result" : "res.title")}</h2>
           <p className="result-meta">
-            {p.example ? (
+            {ex ? (
+              <span className="result-tag example-tag" data-testid="example-meta-tag">
+                {t("flow.example.result")}
+              </span>
+            ) : p.example ? (
               <span className="result-tag" role="status" data-testid="example-label">
                 {t("flow.example.result")}
               </span>
@@ -358,6 +376,7 @@ export function ResultView(p: ResultProps) {
             <span>{facts}</span>
           </p>
         </div>
+        {ex ? null : (
         <div className="result-side">
           <div className="result-actions">
             <button type="button" className="btn btn-secondary" onClick={p.onEditInput}>
@@ -374,6 +393,7 @@ export function ResultView(p: ResultProps) {
             </p>
           ) : null}
         </div>
+        )}
       </header>
       {narrow ? (
         <Segmented
@@ -402,7 +422,7 @@ export function ResultView(p: ResultProps) {
               onChange={p.onTemplate}
               items={TEMPLATES.map((x) => ({ id: x.id, label: t(TPL_KEY[x.id]) }))}
             />
-            <span className="pane-meta" data-testid="page-count">
+            <span className="pane-meta" data-testid={ex ? "example-pagecount" : "page-count"}>
               {" "}
               {pageText}
             </span>
@@ -420,6 +440,11 @@ export function ResultView(p: ResultProps) {
             ) : null}
             <div className="preview fpreview" data-testid="resume-preview" data-template={p.tpl} ref={previewRef}>
               <div className="paper-fit" style={{ zoom: scale }}>
+                {ex ? (
+                  <span className="paper-label" data-testid="example-paper-label">
+                    {t("ex.paperLabel")}
+                  </span>
+                ) : null}
                 <div className="tpl-stage" ref={stageRef}>
                   <TemplateView id={p.tpl} resume={resume} lang={p.snapshot.lang} />
                   {Array.from({ length: pages - 1 }, (_, i) => (
@@ -440,7 +465,47 @@ export function ResultView(p: ResultProps) {
             {narrow && phone === "more" ? (
               <Segmented kind="tablist" label={t("res.moreTabs")} full idPrefix={`${uid}-more`} panelId={() => panelId} value={tab} onChange={setTab} items={tabItems(["notIncluded", "match"])} />
             ) : null}
-            {tab === "check" ? (
+            {tab === "check" && ex ? (
+              <div className="ex-check-panel" data-testid="example-factcheck" data-tone={open > 0 ? "red" : "green"}>
+                {open > 0 ? (
+                  <div className="insp-summary" data-testid="inspector-summary" data-tone="red">
+                    <span aria-hidden="true">✕</span>
+                    {fill(t("ex.sum.red"), open)}
+                  </div>
+                ) : (
+                  <div className="insp-summary ex-ok" data-testid="inspector-summary" data-tone="ok">
+                    <span aria-hidden="true">✓</span>
+                    {t("ex.ok")}
+                  </div>
+                )}
+                {red.map(row)}
+                {translatedF.length > 0 ? (
+                  <section className="fgroup" data-testid="finding-group-translated">
+                    <h3 className="fsub">{t("flow.translated")}</h3>
+                    {translatedF.map(row)}
+                  </section>
+                ) : null}
+                {notFound.length > 0 ? (
+                  <section className="fgroup" data-testid="finding-group-notfound">
+                    <h3 className="fsub">{t("flow.notFound")}</h3>
+                    {notFound.map(row)}
+                  </section>
+                ) : null}
+                <ul className="ex-counts">
+                  {COUNT_KINDS.map((k) => (
+                    <li key={k.id}>
+                      <span>{t(k.label)}</span>
+                      <b data-testid={`example-count-${k.id}`} data-tone={ex.counts[k.id].found < ex.counts[k.id].checked ? "red" : "ok"}>
+                        {ex.counts[k.id].found} / {ex.counts[k.id].checked}
+                      </b>
+                    </li>
+                  ))}
+                </ul>
+                <p className="fsmall ex-count-note" data-testid="example-count-note">
+                  {t("ex.countNote")}
+                </p>
+              </div>
+            ) : tab === "check" ? (
               <>
                 <div className="insp-summary" data-testid="inspector-summary" data-tone={open > 0 ? "red" : amberOpen > 0 ? "amber" : "neutral"}>
                   <span aria-hidden="true">{open > 0 ? "✕" : amberOpen > 0 ? "◐" : "✓"}</span>
@@ -494,9 +559,11 @@ export function ResultView(p: ResultProps) {
                   {p.shown.notIncluded.map((n, i) => (
                     <li key={i}>
                       {n.source}{" "}
-                      <button type="button" className="btn btn-sm btn-ghost" onClick={() => p.onPutBack(n.source)}>
-                        {t("flow.putBack")}
-                      </button>
+                      {ex === undefined ? (
+                        <button type="button" className="btn btn-sm btn-ghost" onClick={() => p.onPutBack(n.source)}>
+                          {t("flow.putBack")}
+                        </button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
