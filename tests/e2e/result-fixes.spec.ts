@@ -79,8 +79,7 @@ test("criterion 4: the two groups are shown with their headings and actions", as
   await expect(nf.getByRole("heading", { name: "Not found in your original" })).toBeVisible();
   await expect(miss.getByRole("heading", { name: "Possibly missing" })).toBeVisible();
   await expect(nf.getByRole("button", { name: "Remove it" })).toHaveCount(1);
-  // Changed by resume-sg#96 (criterion 4): every amber name line has a Keep action too, so there are more than the item card and one name card.
-  expect(await nf.getByRole("button", { name: "Keep", exact: true }).count()).toBeGreaterThanOrEqual(2);
+  await expect(nf.getByRole("button", { name: "Keep", exact: true })).toHaveCount(5); // Changed by resume-sg#96 (criterion 4): 2 before (the item card and the name card); every amber name line now has its own Keep, 3 more in this fixture
   await expect(miss.getByTestId("finding-add")).toHaveCount(1);
   // Changed by resume-sg#52: a zh -> en run has a third group, the translated titles and degree (2 titles, 1 degree).
   const tr = page.getByTestId("finding-group-translated");
