@@ -37,8 +37,8 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.06);
 
   /* type */
-  --fs-h1: 68px;
-  --fs-h1-phone: 40px;
+  --fs-h1: 64px;
+  --fs-h1-phone: 36px;
   --fs-h2: 44px;
   --fs-h2-phone: 30px;
   --fs-band: 40px;
@@ -53,10 +53,15 @@
   --gutter: 24px;
   --section-y: 88px;
   --section-y-phone: 56px;
-  --nav-h: 56px;
+  --nav-h: 48px;
   --input-h: 44px;
   --btn-sm: 32px;
   --btn-lg: 50px;
+  --btn-hero: 44px;
+  --btn-nav: 28px;
+  --wrap-home: 1024px;
+  --shot-w: 980px;
+  --shadow-window: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 30px 60px -20px rgba(0, 0, 0, 0.18);
 
   /* motion: opacity and transform only */
   --transition: 0.2s ease;

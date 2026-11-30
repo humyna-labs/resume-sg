@@ -31,8 +31,8 @@ const CASE = [
 
 const NAV = { en: { nav: "Example", how: "How it works" }, zh: { nav: "示例", how: "工作原理" } } as const;
 const HOME = {
-  en: { ex: "See an example ›", how: "How it works ›", badge: "Dates and numbers checked by code", jdT: "Senior Backend Engineer · Payments", cvT: "Jamie Lin · Senior Backend Engineer" },
-  zh: { ex: "看个例子 ›", how: "了解工作原理 ›", badge: "日期和数字由代码核对", jdT: "高级后端工程师 · 支付平台", cvT: "林嘉明 · 高级后端工程师" },
+  en: { ex: "See an example ›", how: "How it works ›", caption: "Dates, numbers and the source of every line are checked against your original, in code." },
+  zh: { ex: "看个例子 ›", how: "了解工作原理 ›", caption: "日期、数字和每一句的出处，都由代码和原简历逐条核对。" },
 } as const;
 const textEl = (text: string): HTMLElement => {
   const hits = Array.from(document.body.querySelectorAll<HTMLElement>("*")).filter((e) => norm(e.textContent) === norm(text));
@@ -308,25 +308,19 @@ for (const lang of ["en", "zh"] as const) {
   });
 
   describe(`Home, ${lang}`, () => {
-    it("the hero ghost button is See an example › and links to #/example; How it works › is a text link under the visual", () => {
+    it("the example CTA is a text link to #/example; How it works › is a text link in the caption row after the product shot", () => {
       setup("#/", lang);
       const m = within(main());
       const ex = m.getByRole("link", { name: hm.ex });
       expect(ex.getAttribute("href")).toBe("#/example");
-      expect(ex.className).toMatch(/btn/);
+      expect(ex.className).not.toMatch(/btn-/);
       const how = m.getByRole("link", { name: hm.how });
       expect(how.getAttribute("href")).toBe("#/how-it-works");
       expect(how.className).not.toMatch(/btn-(ghost|primary|secondary)/);
       expect(ex.parentElement?.contains(how)).toBe(false);
-      expect(before(textEl(hm.badge), how), "How it works › comes after the hero visual").toBe(true);
-    });
-    it("the two hero visual cards link to #/example", () => {
-      setup("#/", lang);
-      for (const s of [hm.jdT, hm.cvT]) {
-        const a = textEl(s).closest("a");
-        expect(a, `no link around the card of ${s}`).not.toBeNull();
-        expect(a?.getAttribute("href")).toBe("#/example");
-      }
+      const caption = textEl(hm.caption);
+      expect(before(caption, how) || caption.parentElement?.contains(how), "How it works › sits in the caption row").toBe(true);
+      expect(caption.parentElement?.contains(how), "caption and link share a row").toBe(true);
     });
   });
 }
