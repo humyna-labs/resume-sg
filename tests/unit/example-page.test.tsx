@@ -36,7 +36,7 @@ const T = {
     heroHow: "How it works ›",
     jdT: "Senior Backend Engineer · Payments",
     cvT: "Jamie Lin · Senior Backend Engineer",
-    badge: "Dates and numbers checked by code",
+    caption: "Dates, numbers and the source of every line are checked against your original, in code.",
   },
   zh: {
     nav: "示例",
@@ -53,7 +53,7 @@ const T = {
     heroHow: "了解工作原理 ›",
     jdT: "高级后端工程师 · 支付平台",
     cvT: "林嘉明 · 高级后端工程师",
-    badge: "日期和数字由代码核对",
+    caption: "日期、数字和每一句的出处，都由代码和原简历逐条核对。",
   },
 } as const;
 
@@ -236,26 +236,19 @@ for (const lang of ["en", "zh"] as const) {
   });
 
   describe(`Home, ${lang}`, () => {
-    it("the hero ghost button is See an example › and links to #/example; How it works › is a text link under the visual", () => {
+    it("the example CTA is a text link to #/example; How it works › is a text link in the caption row after the product shot", () => {
       setup("#/", lang);
       const m = within(main());
       const ex = m.getByRole("link", { name: t.heroExample });
       expect(ex.getAttribute("href")).toBe("#/example");
-      expect(ex.className).toMatch(/btn/);
+      expect(ex.className).not.toMatch(/btn-/);
       const how = m.getByRole("link", { name: t.heroHow });
       expect(how.getAttribute("href")).toBe("#/how-it-works");
       expect(how.className).not.toMatch(/btn-(ghost|primary|secondary)/);
       expect(ex.parentElement?.contains(how)).toBe(false);
-      const badge = textEl(t.badge);
-      expect(before(badge, how), "How it works › comes after the hero visual").toBe(true);
-    });
-    it("the two hero visual cards link to #/example", () => {
-      setup("#/", lang);
-      for (const s of [t.jdT, t.cvT]) {
-        const a = textEl(s).closest("a");
-        expect(a, `no link around the card of ${s}`).not.toBeNull();
-        expect(a?.getAttribute("href")).toBe("#/example");
-      }
+      const caption = textEl(t.caption);
+      expect(before(caption, how) || caption.parentElement?.contains(how), "How it works › sits in the caption row").toBe(true);
+      expect(caption.parentElement?.contains(how), "caption and link share a row").toBe(true);
     });
   });
 }

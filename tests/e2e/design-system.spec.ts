@@ -16,8 +16,8 @@ const NAV = {
   zh: { how: "工作原理", faq: "常见问题", contact: "联系我们", start: "开始定制", menu: "菜单", langText: "EN" },
 };
 const HOME = {
-  en: { h1: "Your resume, aimed at this job.", reasons: "Three reasons you can trust it", steps: "Three steps", free: "Free", step1: "Add your resume", tag: "Job description", cvTag: "Tailored resume", how: "How it works ›", example: "See an example ›" },
-  zh: { h1: "简历，对准这个岗位。", reasons: "放心用，是因为这三点", steps: "三步完成", free: "完全免费", step1: "放入原简历", tag: "职位描述", cvTag: "定制后的简历", how: "了解工作原理 ›", example: "看个例子 ›" },
+  en: { h1: "A resume for every job.", reasons: "Three reasons to trust it", steps: "Three steps", free: "Free", step1: "Add your resume", tag: "Job description", cvTag: "Tailored resume", how: "How it works ›", example: "See an example ›" },
+  zh: { h1: "每个岗位，一份对口的简历。", reasons: "放心用的三个理由", steps: "三步完成", free: "完全免费", step1: "放入原简历", tag: "职位描述", cvTag: "定制后的简历", how: "了解工作原理 ›", example: "看个例子 ›" },
 };
 const ROUTES = ["#/", "#/app", "#/how-it-works", "#/faq", "#/contact", "#/privacy"];
 const INFO = [
@@ -54,7 +54,7 @@ for (const lang of LANGS) {
   test.describe(`navigation, ${lang}`, () => {
     test.use({ locale: LOCALE[lang] });
 
-    test("desktop 1440: sticky 56 px bar, accent 2, links, pills, no menu button", async ({ page }) => {
+    test("desktop 1440: sticky 48 px bar, accent 2, links, pills, quiet language link, no menu button", async ({ page }) => {
       await page.setViewportSize(DESKTOP);
       await page.goto("/#/");
       const h = header(page);
@@ -81,8 +81,8 @@ for (const lang of LANGS) {
       await page.evaluate(() => window.scrollTo(0, 600));
       const box = await h.boundingBox();
       expect(box?.y).toBeCloseTo(0, 0);
-      expect(box?.height).toBeGreaterThanOrEqual(56);
-      expect(box?.height).toBeLessThanOrEqual(57); // 56 plus the 1 px hairline when it sits outside the height
+      expect(box?.height).toBeGreaterThanOrEqual(48);
+      expect(box?.height).toBeLessThanOrEqual(49); // 48 plus the 1 px hairline when it sits outside the height
       const sticky = await h.evaluate((root) => {
         const chain: Element[] = [];
         for (let e: Element | null = root; e && e !== document.body; e = e.parentElement) chain.push(e);
@@ -97,6 +97,14 @@ for (const lang of LANGS) {
       expect(sticky?.filter).toMatch(/saturate\((1\.8|180%)\)/);
       expect(sticky?.filter).toMatch(/blur\(20px\)/);
       expect(sticky?.border).toBe("1px");
+
+      // v11: the language switch is a quiet text link (no border), links are 13 px, the nav pill is 28 px
+      const langBox = await h.locator("button", { hasText: n.langText }).evaluate((e) => { const c = getComputedStyle(e); return { b: c.borderTopWidth, bs: c.borderTopStyle }; });
+      expect(langBox.b === "0px" || langBox.bs === "none", "language switch has no border").toBe(true);
+      for (const t of [n.how, n.faq, n.contact])
+        expect(await h.getByRole("link", { name: t }).evaluate((e) => getComputedStyle(e).fontSize), `${t} link size`).toBe("13px");
+      const pill = await h.getByRole("link", { name: n.start, exact: true }).boundingBox();
+      expect(pill?.height, "nav pill height").toBeCloseTo(28, 0);
     });
 
     test("phone 390: sub-label hidden, text links in a menu sheet that closes on Escape and link click", async ({ page }) => {
@@ -155,59 +163,84 @@ for (const lang of LANGS) {
   test.describe(`home layout, ${lang}`, () => {
     test.use({ locale: LOCALE[lang] });
 
-    test("desktop 1440: h1 68 px, h2 44 px, rhythm, cards, buttons side by side, visual in a row", async ({ page }) => {
+    test("desktop 1440: h1 64 px, h2 44 px, rhythm, tiles, CTA pill and text link on one row, one product shot window", async ({ page }) => {
       await page.setViewportSize(DESKTOP);
       await page.goto("/#/");
       const h1 = page.getByRole("heading", { level: 1 });
       const cs = await h1.evaluate((e) => {
         const s = getComputedStyle(e);
-        return { size: s.fontSize, weight: s.fontWeight, ls: s.letterSpacing };
+        return { size: s.fontSize, weight: s.fontWeight, ls: s.letterSpacing, color: s.color };
       });
-      expect(cs.size).toBe("68px");
+      expect(cs.size).toBe("64px");
       expect(cs.weight).toBe("700");
-      expect(px(cs.ls)).toBeCloseTo(-1.7, 1);
+      expect(px(cs.ls)).toBeCloseTo(-1.28, 1);
+      expect(cs.color).toBe("rgb(29, 29, 31)");
 
       const h2 = page.getByRole("heading", { level: 2, name: h.steps });
       expect(await h2.evaluate((e) => getComputedStyle(e).fontSize)).toBe("44px");
       const chain = await ancestorStyles(h2, ["paddingTop", "paddingLeft", "maxWidth"]);
       expect(chain.some((c) => c.paddingTop === "88px"), "an ancestor section has 88 px vertical padding").toBe(true);
-      expect(chain.some((c) => c.maxWidth === "1080px" && c.paddingLeft === "24px"), "content wrapper 1080 px with 24 px side padding").toBe(true);
-      // alternate background: the reasons section
-      const alt = await ancestorStyles(page.getByRole("heading", { level: 2, name: h.reasons }), ["backgroundColor"]);
-      expect(alt.some((c) => c.backgroundColor === ALT)).toBe(true);
+      expect(chain.some((c) => c.maxWidth === "1024px" && c.paddingLeft === "24px"), "content wrapper 1024 px with 24 px side padding").toBe(true);
+      // steps sit on the grey band, reasons on white
+      const steps = await ancestorStyles(h2, ["backgroundColor"]);
+      expect(steps.some((c) => c.backgroundColor === ALT), "steps on grey").toBe(true);
+      const reasons = await ancestorStyles(page.getByRole("heading", { level: 2, name: h.reasons }), ["backgroundColor"]);
+      expect(reasons.some((c) => c.backgroundColor === ALT), "reasons on white").toBe(false);
 
-      // cards: 22 px radius and the card shadow on reason cards; step cards have a hairline border and no shadow
-      const card = await ancestorStyles(page.getByRole("heading", { level: 3, name: h.free }), ["borderRadius", "boxShadow"]);
-      expect(card.some((c) => c.borderRadius === "22px" && /0px 8px 28px/.test(c.boxShadow ?? "") && /0px 1px 2px/.test(c.boxShadow ?? ""))).toBe(true);
-      const step = await ancestorStyles(page.getByRole("heading", { level: 3, name: h.step1 }), ["borderRadius", "borderTopWidth", "borderTopColor", "boxShadow"]);
-      expect(step.some((c) => c.borderRadius === "22px" && c.borderTopWidth === "1px" && c.boxShadow === "none")).toBe(true);
+      // reason tiles: grey, 22 px radius, no shadow, padding 28, at least 220 px high
+      const tile = await page.getByTestId("home-reason-1").evaluate((e) => {
+        const c = getComputedStyle(e);
+        return { r: c.borderRadius, sh: c.boxShadow, bg: c.backgroundColor, pl: c.paddingLeft, pt: c.paddingTop, h: e.getBoundingClientRect().height };
+      });
+      expect(tile).toMatchObject({ r: "22px", sh: "none", bg: ALT, pl: "28px", pt: "28px" });
+      expect(tile.h).toBeGreaterThanOrEqual(220);
+      // step tiles: white, no shadow, no border, big grey numeral
+      const step = await page.getByTestId("home-step-1").evaluate((e) => {
+        const c = getComputedStyle(e);
+        return { r: c.borderRadius, sh: c.boxShadow, bg: c.backgroundColor, bw: c.borderTopWidth, h: e.getBoundingClientRect().height, text: (e.textContent ?? "").trim() };
+      });
+      expect(step).toMatchObject({ r: "22px", sh: "none", bg: "rgb(255, 255, 255)" });
+      expect(step.bw === "0px" || step.bw === "").toBe(true);
+      expect(step.h).toBeGreaterThanOrEqual(220);
+      expect(step.text.startsWith("01")).toBe(true);
+      const num = page.getByTestId("home-step-1").getByText("01", { exact: true });
+      const ns = await num.evaluate((e) => ({ size: getComputedStyle(e).fontSize, color: getComputedStyle(e).color }));
+      expect(ns).toEqual({ size: "40px", color: "rgb(210, 210, 215)" });
 
-      // three columns of reason cards and of step cards
+      // three columns of reason tiles and of step tiles
       const xs3 = await page.getByRole("main").getByRole("heading", { level: 3 }).evaluateAll((els) =>
         els.map((e) => Math.round(e.getBoundingClientRect().x)),
       );
       expect(new Set(xs3.slice(0, 3)).size).toBe(3);
       expect(new Set(xs3.slice(3)).size).toBe(3);
-      // buttons side by side
+
+      // CTAs: a 44 px primary pill and a text link 28 px to its right on the same row
       const main = page.getByRole("main");
       const primary = main.getByRole("link", { name: NAV[lang].start, exact: true }).first();
       const ghost = main.getByRole("link", { name: h.example, exact: true });
-      const pb = await primary.boundingBox();
-      const gb = await ghost.boundingBox();
-      expect(Math.abs((pb?.y ?? 0) - (gb?.y ?? 99))).toBeLessThan(4);
-      expect(pb?.height).toBeCloseTo(50, 0);
-      // visual: JD card left of the arrow left of the resume card
+      const pb = await bb(primary);
+      const gb = await bb(ghost);
+      expect(pb.height).toBeCloseTo(44, 0);
+      expect(Math.abs(pb.y + pb.height / 2 - (gb.y + gb.height / 2))).toBeLessThan(4);
+      expect(gb.x - (pb.x + pb.width)).toBeCloseTo(28, 0);
+      expect(await ghost.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+
+      // product shot: one window, 980 max, 22 px radius, JD column left of the tailored column, no AI arrow
+      const shot = page.getByTestId("home-shot");
+      const sb = await bb(shot);
+      expect(sb.width).toBeLessThanOrEqual(980.5);
+      expect(await shot.evaluate((e) => getComputedStyle(e).borderRadius)).toBe("22px");
       const jd = await bb(page.getByText(h.tag, { exact: true }));
       const cv = await bb(page.getByText(h.cvTag, { exact: true }));
-      const arrow = await bb(page.getByText(/AI\s*→/));
-      expect(jd.x).toBeLessThan(arrow.x);
-      expect(arrow.x).toBeLessThan(cv.x);
+      expect(jd.x).toBeLessThan(cv.x);
+      expect(Math.abs(jd.y - cv.y)).toBeLessThan(4);
+      await expect(page.getByText(/AI\s*→/)).toHaveCount(0);
     });
 
-    test("phone 390: h1 40 px, h2 30 px, buttons full width and stacked, visual stacked with a rotated arrow, one column grids", async ({ page }) => {
+    test("phone 390: h1 36 px, h2 30 px, primary pill full width with the text link below it, shot stacked, one column grids", async ({ page }) => {
       await page.setViewportSize(PHONE);
       await page.goto("/#/");
-      expect(await page.getByRole("heading", { level: 1 }).evaluate((e) => getComputedStyle(e).fontSize)).toBe("40px");
+      expect(await page.getByRole("heading", { level: 1 }).evaluate((e) => getComputedStyle(e).fontSize)).toBe("36px");
       const h2 = page.getByRole("heading", { level: 2, name: h.steps });
       expect(await h2.evaluate((e) => getComputedStyle(e).fontSize)).toBe("30px");
       const chain = await ancestorStyles(h2, ["paddingTop"]);
@@ -219,28 +252,15 @@ for (const lang of LANGS) {
       const pb = await bb(primary);
       const gb = await bb(ghost);
       expect(pb.width).toBeGreaterThanOrEqual(340); // 390 - 2 x 24 = 342
-      expect(gb.width).toBeGreaterThanOrEqual(340);
+      expect(pb.height).toBeCloseTo(44, 0);
       expect(gb.y).toBeGreaterThanOrEqual(pb.y + pb.height - 1);
 
-      // visual stacks vertically: JD card, arrow, resume card
+      // the shot is one column: JD above the tailored part at the same x, and no arrow
       const jd = await bb(page.getByText(h.tag, { exact: true }));
       const cv = await bb(page.getByText(h.cvTag, { exact: true }));
-      const arrowEl = page.getByText(/AI\s*→/).first();
-      const arrow = await bb(arrowEl);
-      expect(jd.y).toBeLessThan(arrow.y);
-      expect(arrow.y).toBeLessThan(cv.y);
+      expect(jd.y).toBeLessThan(cv.y);
       expect(Math.abs(jd.x - cv.x)).toBeLessThan(2);
-      // the arrow (or its wrapper) is rotated 90 degrees: matrix(0, 1, -1, 0, ...)
-      const rotated = await arrowEl.evaluate((el) =>
-        [el, el.parentElement].some((e) => {
-          const t = e ? getComputedStyle(e).transform : "none";
-          const m = /^matrix\(([^)]+)\)$/.exec(t);
-          if (!m) return false;
-          const [a, b] = (m[1] as string).split(",").map(Number);
-          return Math.abs(a ?? 1) < 0.01 && Math.abs(Math.abs(b ?? 0) - 1) < 0.01;
-        }),
-      );
-      expect(rotated, "arrow rotated 90 degrees on phone").toBe(true);
+      await expect(page.getByText(/AI\s*→/)).toHaveCount(0);
 
       // grids: one column
       const allH3 = await main.getByRole("heading", { level: 3 }).evaluateAll((els) =>
@@ -254,17 +274,13 @@ for (const lang of LANGS) {
   });
 }
 
-test.describe("arrow is not rotated on desktop", () => {
+test.describe("the old AI → element is gone", () => {
   test("1440", async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto("/#/");
-    const rotated = await page.getByText(/AI\s*→/).first().evaluate((el) =>
-      [el, el.parentElement].some((e) => {
-        const t = e ? getComputedStyle(e).transform : "none";
-        return t !== "none" && !/^matrix\(1, 0, 0, 1/.test(t);
-      }),
-    );
-    expect(rotated).toBe(false);
+    await expect(page.getByRole("main").getByText(/AI\s*→/)).toHaveCount(0);
+    await expect(page.locator(".arrow")).toHaveCount(0);
+    await expect(page.locator(".eyebrow")).toHaveCount(0);
   });
 });
 
@@ -450,7 +466,7 @@ test.describe("screenshots of Home and the info pages (criterion 10)", () => {
         await page.setViewportSize(DESKTOP);
         await page.goto("/#/");
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(HOME[lang].h1);
-        expect(await page.getByRole("heading", { level: 1 }).evaluate((e) => getComputedStyle(e).fontSize)).toBe("68px");
+        expect(await page.getByRole("heading", { level: 1 }).evaluate((e) => getComputedStyle(e).fontSize)).toBe("64px");
         await page.screenshot({ path: `test-results/design-home-desktop-${lang}.png`, fullPage: true });
         await page.setViewportSize(PHONE);
         await page.goto("/#/");

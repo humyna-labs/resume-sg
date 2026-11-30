@@ -86,16 +86,16 @@ describe("Home (criteria 3 and 4)", () => {
   it("English hero", () => {
     setup("#/");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your resume, aimed at this job.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("A resume for every job.");
   });
   it("Chinese hero", () => {
     setup("#/", "zh-CN");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("简历，对准这个岗位。");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("每个岗位，一份对口的简历。");
   });
   it("unknown hash shows Home", () => {
     setup("#/does-not-exist");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your resume, aimed at this job.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("A resume for every job.");
   });
   it("hero primary button goes to the app page", () => {
     setup("#/");
