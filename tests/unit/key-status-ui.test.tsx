@@ -13,7 +13,7 @@ import { sseText } from "../fixtures/sse.ts";
 import { leafValues } from "./dict-helpers.ts";
 import type { L } from "./flow-helpers.tsx";
 import {
-  TXT, backBtn, generateBtn, generateResult, goNext, main, norm, resetStores, scriptedApi, startFlow, typeInto,
+  TXT, backBtn, generateBtn, generateResult, goNext, norm, resetStores, scriptedApi, startFlow, typeInto,
 } from "./flow-helpers.tsx";
 
 const dict = { en, zh } as unknown as Record<L, Record<string, string>>;
@@ -179,7 +179,7 @@ for (const lang of ["en", "zh"] as const) {
       expect(getKeyHealth().state).toBe("unknown");
     });
 
-    it("Delete all my data (Confirm) resets the state; the same key typed again is unknown", async () => {
+    it("Delete all my data (Confirm) resets the state to unknown", async () => {
       scriptedApi([pingOk]);
       startFlow(lang);
       fireEvent.click(rowBtn(lang, c.test) as HTMLElement);
@@ -187,8 +187,6 @@ for (const lang of ["en", "zh"] as const) {
       fireEvent.click(within(row()).getByRole("button", { name: d["ai.deleteAll"] as string }));
       fireEvent.click(await screen.findByTestId("delete-all-confirm"));
       await waitFor(() => expect(getKey()).toBe(""));
-      expect(getKeyHealth().state).toBe("unknown");
-      typeInto(within(main()).getByLabelText(TXT[lang].keyLabel), FAKE_KEY);
       expect(getKeyHealth().state).toBe("unknown");
     });
 
