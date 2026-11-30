@@ -2148,7 +2148,7 @@ a.card {
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  padding: 24px 0 20px;
+  padding: 16px 0 20px;
 }
 .result-title h2 {
   margin: 0;
@@ -2242,6 +2242,13 @@ a.card {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* The result page (step 5) is as wide as the reference: 1200 px with 32 px sides. */
+.wrap.stack.wide:has(.wz-result) {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
 .result-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 384px;
@@ -2282,20 +2289,32 @@ a.card {
   padding: 28px;
   background: var(--alt);
   border-radius: 0 0 var(--r-card) var(--r-card);
+  /* A stale zoom right after a resize must never widen the page. */
+  overflow-x: clip;
 }
 .doc-canvas > * {
   min-width: 0;
 }
+.doc-canvas {
+  grid-template-columns: minmax(0, 1fr);
+}
 .doc-canvas .fpreview {
+  display: block;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
 }
+/* The zoom wrapper scales the A4 paper to the canvas (inline zoom from ResultView) and carries the paper's own shadow. */
+.doc-canvas .paper-fit {
+  width: 794px;
+  margin: 0 auto;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
 .doc-canvas .tpl-stage {
   margin-top: 0;
   border: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
+  overflow: visible;
 }
 .inspector {
   position: sticky;
@@ -2327,6 +2346,10 @@ a.card {
   background: var(--alt);
   font-size: 13px;
   color: var(--text-2);
+}
+.insp-summary[data-tone="amber"] {
+  background: var(--mark);
+  color: var(--text);
 }
 .insp-summary[data-tone="red"] {
   background: var(--warn-weak);
@@ -2459,6 +2482,12 @@ a.card {
   }
   .doc-canvas {
     padding: 14px;
+  }
+  .wrap.stack.wide:has(.wz-result) {
+    padding: 0 var(--gutter);
+  }
+  .export-menu [role="menuitem"] {
+    min-height: 44px;
   }
   .seg[data-full] .seg-item {
     padding: 0 4px;

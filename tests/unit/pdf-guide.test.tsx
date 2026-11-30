@@ -150,10 +150,11 @@ for (const ui of ["en", "zh"] as const) {
     it("the main button calls window.print() exactly once and closes the dialog", async () => {
       const print = spyPrint();
       await generateResult(ui, validOutput(), { outputLang: "English" });
-      openGuide(ui);
+      const b = openGuide(ui);
       fireEvent.click(dBtn(t.open));
       expect(print).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement, "#96: focus returns to the 导出 trigger after the main button").toBe(b);
     });
 
     it("Cancel never prints, closes the dialog and returns focus to the button", async () => {
@@ -194,9 +195,11 @@ for (const ui of ["en", "zh"] as const) {
       fireEvent.click(box);
       fireEvent.click(dBtn(t.open));
       expect(print).toHaveBeenCalledTimes(1);
-      openPdfFromMenu(ui);
+      expect(document.activeElement, "#96: focus is on 导出 after the first print").toBe(exportTrigger(ui));
+      const trigger = openPdfFromMenu(ui);
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(print).toHaveBeenCalledTimes(2);
+      expect(document.activeElement, "#96: with the tick set, Save as PDF prints at once and focus returns to the 导出 trigger").toBe(trigger);
     });
 
     it("without the tick, the dialog shows again every time", async () => {

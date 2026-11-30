@@ -28,13 +28,13 @@ afterEach(() => {
 const T = {
   en: {
     title: "Tailored result", tabs: ["Check", "Changes", "Not included", "Match"], tpl: ["Classic", "Modern"],
-    phone: ["Resume", "Check", "Changes", "More"], more: "More", fix: /Fix the 1 red items? to export/,
+    phone: ["Resume", "Check", "Changes", "More"], more: "More", fix: /^Fix the 1 red item to export$/,
     summary: "Fix or delete it before you export", tag: "AI-generated · check every line before you send it",
     exampleTag: "Example result (no AI call)",
   },
   zh: {
     title: "定制结果", tabs: ["核对", "改动", "未放入", "匹配"], tpl: ["经典", "清新"],
-    phone: ["简历", "核对", "改动", "更多"], more: "更多", fix: /先处理 1 条红色项，才能导出/,
+    phone: ["简历", "核对", "改动", "更多"], more: "更多", fix: /^先处理 1 条红色项，才能导出$/,
     summary: "导出前要先改回或删掉", tag: "AI 生成 · 投递前请逐条核对", exampleTag: "示例结果（未调用 AI）",
   },
 } as const;
@@ -150,6 +150,7 @@ for (const lang of LANGS) {
       await generateResult(lang, redOutput(), { outputLang: "English" });
       const trigger = exportTrigger(lang);
       expect(trigger.disabled).toBe(true);
+      expect(trigger.getAttribute("title") ?? "", "#96: the tooltip is the new reason with the real n").toMatch(t.fix);
       expect(within(screen.getByTestId("result-header")).getByText(t.fix)).toBeTruthy();
       fireEvent.click(trigger);
       fireEvent.keyDown(trigger, { key: "ArrowDown" });
@@ -229,6 +230,8 @@ for (const lang of LANGS) {
       expect(cap.textContent).toContain("✓");
       expect(screen.getByTestId("inspector-summary").getAttribute("data-tone")).toBe("neutral");
       expect(norm(screen.getByTestId("inspector-summary").textContent ?? "")).not.toContain(norm(t.summary));
+      // #96 criterion 4: the ready line shows when nothing red or amber is open
+      expect(norm(screen.getByTestId("inspector-summary").textContent ?? "")).toContain(lang === "en" ? "Ready to export." : "可以导出了");
     });
     it("handling the red item turns both neutral", async () => {
       await generateResult(lang, redOutput(), { outputLang: "English" });

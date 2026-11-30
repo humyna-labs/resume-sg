@@ -21,7 +21,7 @@ import { FAQ } from "./info-pages-fixtures.ts";
 import { TXT, exportTrigger, menuMd, menuPdf, openExport, activate, control, generateBtn, generateResult, goNext, main, mainText, norm, openEditor, renderApp, resetStores, resultView, scriptedApi, startFlow } from "./flow-helpers.tsx";
 import type { L } from "./flow-helpers.tsx";
 
-const RESULT_REASON = { en: /Fix the 1 red items? to export/, zh: /先处理 1 条红色项，才能导出/ } as const;
+const RESULT_REASON = { en: /Fix the 1 red item to export/, zh: /先处理 1 条红色项，才能导出/ } as const;
 const REASON = { en: "Resolve the items in red first", zh: "请先处理标红的内容" } as const;
 const PRINT_NOTICE = "请先处理红色项再导出 / Deal with the red items before exporting";
 const NAME = { en: { pdf: "Save as PDF", md: "Download Markdown" }, zh: { pdf: "保存为 PDF", md: "下载 Markdown" } } as const;
@@ -164,6 +164,7 @@ for (const ui of ["en", "zh"] as const) {
       await generateResult(ui, out, { outputLang: "English" });
       const trigger = exportTrigger(ui);
       expect(trigger.disabled).toBe(true);
+      expect(trigger.getAttribute("title") ?? "", "#96: the tooltip is the new reason, not flow.export.reason").toMatch(RESULT_REASON[ui]);
       expect(reasonOf(trigger)).toMatch(RESULT_REASON[ui]);
       fireEvent.click(within(card(red.id)).getByRole("button", { name: TXT[ui].keep }));
       await waitFor(() => expect(exportTrigger(ui).disabled).toBe(false));
