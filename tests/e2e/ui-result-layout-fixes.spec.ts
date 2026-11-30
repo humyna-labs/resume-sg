@@ -21,6 +21,7 @@ async function result(page: Page, out: TailorOutput) {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     return route.fulfill({ status: 200, headers: { ...CORS, "content-type": "text/event-stream" }, body: apiBody(JSON.stringify(out)) });
   });
+  await page.goto("about:blank"); // a second call on one page must reload: the same hash would keep step 5
   await page.goto("/#/app");
   await page.getByLabel(/^(Your current resume|你的原始简历)/).fill(ORIGINAL_EN);
   await page.getByTestId("step-next").click();
