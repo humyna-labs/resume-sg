@@ -104,7 +104,8 @@ for (const lang of ["en", "zh"] as const) {
       setup("#/example", lang);
       expect(before(bar(), screen.getByRole("heading", { level: 1 }))).toBe(true);
       const last = screen.getByTestId("inspector");
-      for (const a of screen.getAllByRole("link")) {
+      // The site header (outside main) has its own CTA with the same text; only links in main are checked.
+      for (const a of within(main()).getAllByRole("link")) {
         const n = norm(a.textContent);
         if (n === t.tryIt || n === t.start) expect(bar().contains(a), `"${n}" must be in the example bar`).toBe(true);
       }
