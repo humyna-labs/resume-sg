@@ -19,14 +19,14 @@ const JD = JD_EN;
 
 const T = {
   en: {
-    generate: /^Generate tailored resume$/, cancel: /^Cancel$/, keepWaiting: /^Keep waiting$/, pdf: /save as pdf/i, editInput: /^Edit input and regenerate$/,
+    generate: /^Generate tailored resume$/, cancel: /^Cancel$/, keepWaiting: /^Keep waiting$/, pdf: /^Save as PDF/i, exportBtn: /^Export/, more: /^More/, editInput: /^Edit input$/,
     editResult: /^Edit result$/, del: /^Delete all my data$/, clearAll: /^Clear all$/, edClear: /^Clear$/, example: /try an example/i, backend: /backend engineer/i,
-    preview: /^Preview/, matchTab: /Match analysis/, matchGen: /^Generate match analysis$/, cancelGen: /^Cancel$/,
+    preview: /^Preview/, matchTab: /^Match/, matchGen: /^Generate match analysis$/, cancelGen: /^Cancel$/,
   },
   zh: {
-    generate: /^生成定制简历$/, cancel: /^取消$/, keepWaiting: /^继续等待$/, pdf: /保存为 ?PDF/i, editInput: /^修改输入后重新生成$/,
+    generate: /^生成定制简历$/, cancel: /^取消$/, keepWaiting: /^继续等待$/, pdf: /^保存为 ?PDF/i, exportBtn: /^导出/, more: /^更多/, editInput: /^修改输入$/,
     editResult: /^编辑结果$/, del: /^删除我的所有数据$/, clearAll: /^清除全部$/, edClear: /^清空$/, example: /用示例试试/, backend: /后端工程师/,
-    preview: /^预览/, matchTab: /匹配分析/, matchGen: /^生成匹配分析$/, cancelGen: /^取消生成$/,
+    preview: /^预览/, matchTab: /^匹配/, matchGen: /^生成匹配分析$/, cancelGen: /^取消生成$/,
   },
 } as const;
 
@@ -128,7 +128,9 @@ test.describe("ui-dialogs: every dialog, sizes, clipping and screenshots", () =>
         await expect(page.getByTestId("tailor-result")).toBeVisible();
 
         // match-analysis cancel (the third request hangs)
-        await page.getByRole("tab", { name: t.matchTab }).click();
+        // #88: below 1024 px 匹配 sits behind 更多 of the phone control
+        if (width < 1024) await page.getByRole("tab", { name: t.more }).or(page.getByRole("radio", { name: t.more })).first().click();
+        await page.getByRole("tab", { name: t.matchTab }).or(page.getByRole("radio", { name: t.matchTab })).or(page.getByRole("button", { name: t.matchTab })).first().click();
         await page.getByRole("tabpanel").getByRole("button", { name: t.matchGen }).click();
         await page.getByRole("main").getByRole("button", { name: t.cancelGen }).click();
         await check("match-cancel");
@@ -136,7 +138,8 @@ test.describe("ui-dialogs: every dialog, sizes, clipping and screenshots", () =>
         await expect(page.getByTestId("tailor-progress")).toHaveCount(0);
 
         // PDF guide
-        await page.getByRole("main").getByRole("button", { name: t.pdf }).click();
+        await page.getByTestId("result-header").getByRole("button", { name: t.exportBtn }).click();
+        await page.getByRole("menuitem", { name: t.pdf }).click();
         await check("pdf-guide", esc);
 
         // Delete all my data
@@ -168,12 +171,12 @@ test.describe("ui-dialogs: every dialog, sizes, clipping and screenshots", () =>
       await page.getByTestId("step-next").click();
       await page.getByRole("button", { name: t.generate }).click();
       await expect(page.getByTestId("tailor-result")).toBeVisible();
-      const main = page.getByRole("main");
-      for (const [name, re] of [["edit input", t.editInput], ["edit result", t.editResult], ["export", t.pdf]] as const) {
-        const box = await main.getByRole("button", { name: re }).first().boundingBox();
+      for (const [name, re] of [["edit input", t.editInput], ["edit result", t.editResult], ["export", t.exportBtn]] as const) {
+        const box = await page.getByTestId("result-header").getByRole("button", { name: re }).first().boundingBox();
         expect(box?.height ?? 0, `${name} height at 390 px`).toBeGreaterThanOrEqual(44);
       }
-      await main.getByRole("button", { name: t.pdf }).first().click();
+      await page.getByTestId("result-header").getByRole("button", { name: t.exportBtn }).click();
+      await page.getByRole("menuitem", { name: t.pdf }).click();
       const foot = dialogOf(page).getByRole("button");
       const n = await foot.count();
       for (const i of [n - 2, n - 1]) expect((await foot.nth(i).boundingBox())?.height ?? 0, `dialog footer button ${i}`).toBeGreaterThanOrEqual(44);

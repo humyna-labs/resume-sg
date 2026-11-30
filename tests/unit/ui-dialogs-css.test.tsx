@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { validOutput } from "../fixtures/tailor-flow.ts";
-import { TXT, generateResult, main, resetStores } from "./flow-helpers.tsx";
+import { TXT, exportTrigger, generateResult, main, menuPdf, openExport, resetStores } from "./flow-helpers.tsx";
 import type { L } from "./flow-helpers.tsx";
 
 const css = readFileSync("src/styles/app.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -84,11 +84,12 @@ describe("A1: the below-640px touch rule", () => {
       const l: L = lang;
       const edit = within(main()).getByRole("button", { name: TXT[l].editInput });
       const editResult = within(main()).getByRole("button", { name: TXT[l].editResult });
-      const exp = within(main()).getByRole("button", { name: TXT[l].exportPdf });
+      const exp = exportTrigger(l);
       expect(hit(edit), "edit input").toBe(true);
       expect(hit(editResult), "edit result").toBe(true);
       expect(hit(exp), "export").toBe(true);
-      fireEvent.click(exp);
+      openExport(l);
+      fireEvent.click(menuPdf(l));
       const d = screen.getByRole("dialog");
       const foot = within(d).getAllByRole("button");
       expect(hit(foot[foot.length - 1] as Element), "dialog footer main").toBe(true);

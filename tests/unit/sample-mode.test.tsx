@@ -25,7 +25,7 @@ import {
   mainText,
   norm,
   renderApp,
-  resetStores,
+  resetStores, exportTrigger, openExport, menuMd,
   resultView,
   resumeBox,
   scriptedApi,
@@ -41,14 +41,14 @@ const T = {
     label: "Example result (no AI call)",
     templates: [/^classic/i, /^modern/i],
     modes: [/^balanced$/i, /^results-first$/i],
-    tabs: ["Check", "What changed", "Not in this version"],
+    tabs: ["Check", "Changes", "Not included"],
   },
   zh: {
     trigger: /用示例试试/,
     label: "示例结果（未调用 AI）",
     templates: [/^经典/, /^清新/],
     modes: [/^均衡$/, /^突出成果$/],
-    tabs: ["核对结果", "改动清单", "本版未放入"],
+    tabs: ["核对", "改动", "未放入"],
   },
 } as const;
 const KEY_WORDS = { [LABEL1]: /backend engineer|后端工程师/i, [LABEL2]: /growth operations|增长运营/i } as const;
@@ -256,8 +256,9 @@ for (const lang of LANGS) {
         sampleToStep4(lang, label);
         fireEvent.click(generateBtn(lang));
         await resultView();
-        expect((within(main()).getByRole("button", { name: c.exportPdf }) as HTMLButtonElement).disabled).toBe(false);
-        expect((within(main()).getByRole("button", { name: c.exportMd }) as HTMLButtonElement).disabled).toBe(false);
+        expect(exportTrigger(lang).disabled).toBe(false);
+        openExport(lang);
+        expect(menuMd(lang)).toBeTruthy();
         const before = screen.getByTestId("resume-preview").getAttribute("data-template");
         activate(control(t.templates[1] as RegExp, screen.getByTestId("tailor-toolbar")));
         await waitFor(() => expect(screen.getByTestId("resume-preview").getAttribute("data-template")).not.toBe(before));
@@ -272,7 +273,8 @@ for (const lang of LANGS) {
         sampleToStep4(lang, label);
         fireEvent.click(generateBtn(lang));
         await resultView();
-        fireEvent.click(within(main()).getByRole("button", { name: c.exportMd }));
+        openExport(lang);
+        fireEvent.click(menuMd(lang));
         await waitFor(() => expect(created).toHaveLength(1));
         const text = await readBlob(created[0] as Blob);
         expect(text).toContain(NAME[label as keyof typeof NAME]);

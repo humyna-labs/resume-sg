@@ -15,7 +15,7 @@ import {
 import { leafValues, shape } from "./dict-helpers.ts";
 import {
   TXT, activate, backBtn, control, deferredApi, generateBtn, generateResult, isSelected, jdBox, main, mainText, norm,
-  renderApp, resetStores, resumeBox, scriptedApi, startFlow, typeInto, withKey, resultView, goNext, stepNext,
+  exportTrigger, menuMd, menuPdf, openExport, renderApp, resetStores, resumeBox, scriptedApi, startFlow, typeInto, withKey, resultView, goNext, stepNext,
 } from "./flow-helpers.tsx";
 import type { L } from "./flow-helpers.tsx";
 
@@ -46,7 +46,7 @@ const T = {
     unreadable: "The AI returned something we could not read. Your input is still here.",
     green: "All dates, numbers and sources were found in your original",
     greenCross: "All dates and numbers were found in your original. Titles, degrees and names are in another language, so compare them with the original.",
-    tabs: ["Check", "What changed", "Not in this version"],
+    tabs: ["Check", "Changes", "Not included"],
     possibly: "Possibly missing",
     aiLabel: "AI-generated · check every line before you send it",
     originalLines: "Original lines",
@@ -65,7 +65,7 @@ const T = {
     unreadable: "AI 返回的内容无法识别，你的输入都还在。",
     green: "日期、数字和出处都能在原简历里找到",
     greenCross: "日期和数字都能在原简历里找到。职位、学历和名称换了语言，请对照原文看一遍。",
-    tabs: ["核对结果", "改动清单", "本版未放入"],
+    tabs: ["核对", "改动", "未放入"],
     possibly: "可能遗漏",
     aiLabel: "AI 生成 · 投递前请逐条核对",
     originalLines: "原文对照",
@@ -388,7 +388,7 @@ for (const lang of LANGS) {
         ]),
       );
       expect(tabs).toHaveLength(4); // #48: the fourth tab is the match analysis
-      expect(tabs[3]?.textContent).toMatch(lang === "en" ? /Match analysis/ : /匹配分析/);
+      expect(tabs[3]?.textContent).toMatch(lang === "en" ? /^Match/ : /^匹配/);
       const tab =(i: number) => tabs.find((x) => (x.textContent ?? "").includes(t.tabs[i] as string)) as HTMLElement;
       expect(tab(0).textContent).toContain("1");
       expect(tab(1).textContent).toContain(String(out.changes.length));
@@ -401,17 +401,20 @@ for (const lang of LANGS) {
       expect(within(f).getByRole("button", { name: c.remove })).toBeTruthy();
       expect(within(f).getByRole("button", { name: c.keep })).toBeTruthy();
       expect(mainText()).not.toContain(norm(t.green));
-      const pdf = within(main()).getByRole("button", { name: c.exportPdf }) as HTMLButtonElement;
-      const md = within(main()).getByRole("button", { name: c.exportMd }) as HTMLButtonElement;
-      expect(pdf.disabled).toBe(true);
-      expect(md.disabled).toBe(true);
+      // #88: one 导出 / Export button holds both items; it is disabled with the reason while a red item is open
+      expect(exportTrigger(lang).disabled).toBe(true);
+      expect(mainText()).toMatch(lang === "en" ? /Fix the 1 red items? to export/ : /先处理 1 条红色项，才能导出/);
+      fireEvent.click(exportTrigger(lang));
+      expect(screen.queryByRole("menu")).toBeNull();
       expect(unresolvedCount(findings, {})).toBe(1);
 
       click(within(f).getByRole("button", { name: c.keep }));
       expect(mainText()).toContain(norm(t.green));
       // Changed by resume-sg#12: export is enabled once no red item is open, and the hint is gone
-      expect((within(main()).getByRole("button", { name: c.exportPdf }) as HTMLButtonElement).disabled).toBe(false);
-      expect((within(main()).getByRole("button", { name: c.exportMd }) as HTMLButtonElement).disabled).toBe(false);
+      expect(exportTrigger(lang).disabled).toBe(false);
+      openExport(lang);
+      expect(menuPdf(lang)).toBeTruthy();
+      expect(menuMd(lang)).toBeTruthy();
       expect(mainText()).not.toContain(lang === "en" ? "Export coming soon" : "导出即将上线");
       expect(screen.getByTestId("resume-preview").textContent).toContain("30%");
     });
@@ -423,13 +426,15 @@ for (const lang of LANGS) {
       click(within(finding((red[0] as { id: string }).id) as HTMLElement).getByRole("button", { name: c.remove }));
       expect(screen.getByTestId("resume-preview").textContent).not.toContain("30%");
       expect(mainText()).toContain(norm(t.green));
-      expect((within(main()).getByRole("button", { name: c.exportPdf }) as HTMLButtonElement).disabled).toBe(false); // #12
+      expect(exportTrigger(lang).disabled).toBe(false); // #12
     });
-    it("a faithful result: green line at once, no red item, both export buttons enabled and no hint (#12)", async () => {
+    it("a faithful result: green line at once, no red item, 导出 enabled with both items and no hint (#12)", async () => {
       await generateResult(lang, validOutput(), { outputLang: "English" });
       expect(mainText()).toContain(norm(t.green));
-      expect((within(main()).getByRole("button", { name: c.exportPdf }) as HTMLButtonElement).disabled).toBe(false);
-      expect((within(main()).getByRole("button", { name: c.exportMd }) as HTMLButtonElement).disabled).toBe(false);
+      expect(exportTrigger(lang).disabled).toBe(false);
+      openExport(lang);
+      expect(menuPdf(lang)).toBeTruthy();
+      expect(menuMd(lang)).toBeTruthy();
       expect(mainText()).not.toContain(lang === "en" ? "Export coming soon" : "导出即将上线");
       expect(document.querySelectorAll("[data-finding-id]").length).toBe(
         factCheck(ORIGINAL_EN, validOutput(), { outputLang: "en" }).length,
@@ -448,21 +453,31 @@ for (const lang of LANGS) {
       click(within(el).getByTestId("finding-add"));
       expect(screen.getByTestId("resume-preview").textContent).toContain("risk-rule engine used by 3 product lines");
     });
-    it("Original input summary, Edit input and regenerate, right column and A4 preview", async () => {
+    it("the 原始输入 / Original input card and the old toolbar row are gone", async () => {
       await generateResult(lang, validOutput(), { outputLang: "English" });
-      const text = mainText();
+      expect(mainText()).not.toMatch(/原始输入|Original input/);
+      expect(within(main()).queryByRole("button", { name: /修改输入后重新生成|Edit input and regenerate/ })).toBeNull();
+    });
+    it("header with the title and meta line, two panes: document (经典 / 清新, n 页 · A4) and inspector", async () => {
+      await generateResult(lang, validOutput(), { outputLang: "English" });
+      const header = screen.getByTestId("result-header");
+      expect(within(header).getByRole("heading", { level: 2, name: lang === "en" ? "Tailored result" : "定制结果" })).toBeTruthy();
+      const text = norm(header.textContent ?? "");
       expect(text).toMatch(new RegExp(String(ORIGINAL_EN.length).replace(/\B(?=(\d{3})+(?!\d))/g, ",?")));
-      expect(text).toContain(t.tplName);
       expect(text).toContain(t.modeName);
       expect(text).toMatch(/Sonnet 5\.5/);
-      expect(within(main()).getByRole("button", { name: c.editResult })).toBeTruthy();
-      expect(within(main()).getByRole("button", { name: c.exportPdf })).toBeTruthy();
       expect(text).toContain(norm(t.aiLabel));
-      expect(text).toMatch(lang === "en" ? /\b1 page|\b2 pages/i : /[12] 页/);
+      expect(within(header).getByRole("button", { name: c.editResult })).toBeTruthy();
+      expect(within(header).getByRole("button", { name: c.editInput })).toBeTruthy();
+      expect(within(header).getByRole("button", { name: new RegExp(`^${c.export}`) })).toBeTruthy();
+      const bar = screen.getByTestId("tailor-toolbar");
+      expect(bar.textContent).toMatch(lang === "en" ? /\b[12] pages? · A4/ : /[12] 页 · A4/);
+      expect(screen.getByTestId("page-count").textContent).toMatch(lang === "en" ? /· A4/ : /页 · A4/);
       expect(screen.getAllByTestId("resume-preview")).toHaveLength(1);
       expect(screen.getByTestId("resume-preview").getAttribute("data-template")).toBe("classic");
-      activate(control(t.templates[1] as RegExp, screen.getByTestId("tailor-toolbar")));
+      activate(control(t.templates[1] as RegExp, bar));
       expect(screen.getByTestId("resume-preview").getAttribute("data-template")).toBe("modern");
+      expect(screen.getByTestId("tailor-result")).toBeTruthy();
       click(within(main()).getByRole("button", { name: c.editInput }));
       // Edit input and regenerate goes to step 1 with the input kept (#41 criterion 9)
       expect(resumeBox(lang).value).toBe(ORIGINAL_EN);
@@ -595,17 +610,17 @@ describe("criterion 13: dictionaries", () => {
         "Cancel? This request may already be charged, and you will not see its result.", "Keep waiting",
         "The AI returned something we could not read. Your input is still here.",
         "All dates, numbers and sources were found in your original",
-        "Possibly missing", "Original lines", "Edit input and regenerate", "Edit result", "Remove it",
-        "Keep, my original left it out", "AI-generated · check every line before you send it", "Not in this version",
-        "What changed",
+        "Possibly missing", "Original lines", "Edit input", "Edit result", "Remove it",
+        "Keep, my original left it out", "AI-generated · check every line before you send it", "Not included",
+        "Changes", "Tailored result", "Export", "Match",
       ],
       zh: [
         "你的原始简历", "职位描述（JD）", "生成定制简历", "通常需要 1–3 分钟", "用示例试试",
         "确定取消？本次 AI 费用可能已经产生，取消后看不到这次的结果。", "继续等待",
         "AI 返回的内容无法识别，你的输入都还在。",
         "日期、数字和出处都能在原简历里找到",
-        "可能遗漏", "原文对照", "修改输入后重新生成", "编辑结果", "删掉这处",
-        "我确认原简历遗漏了，保留", "AI 生成 · 投递前请逐条核对", "本版未放入", "改动清单", "核对结果",
+        "可能遗漏", "原文对照", "修改输入", "编辑结果", "删掉这处",
+        "我确认原简历遗漏了，保留", "AI 生成 · 投递前请逐条核对", "未放入", "改动", "核对", "定制结果", "导出", "匹配",
         "对照职位描述改写", "核对公司、职位、日期和数字", "排进模板，控制在 1–2 页", "取消生成",
       ],
     };

@@ -14,8 +14,8 @@ const CORS = {
   "access-control-allow-methods": "POST, OPTIONS",
 };
 const L = {
-  en: { resume: "Your current resume", jd: "Job description", key: "Anthropic API key", generate: "Generate tailored resume", tab: /Match analysis/, run: "Generate match analysis", footer: "AI analysis for reference only" },
-  zh: { resume: "你的原始简历", jd: "职位描述（JD）", key: "Anthropic API key（密钥）", generate: "生成定制简历", tab: /匹配分析/, run: "生成匹配分析", footer: "AI 分析仅供参考" },
+  en: { resume: "Your current resume", jd: "Job description", key: "Anthropic API key", generate: "Generate tailored resume", tab: /^Match/, run: "Generate match analysis", footer: "AI analysis for reference only" },
+  zh: { resume: "你的原始简历", jd: "职位描述（JD）", key: "Anthropic API key（密钥）", generate: "生成定制简历", tab: /^匹配/, run: "生成匹配分析", footer: "AI 分析仅供参考" },
 } as const;
 
 async function fakeApi(page: Page, posts: { kind: "main" | "match"; body: string }[]) {
@@ -57,7 +57,9 @@ for (const lang of ["en", "zh"] as const) {
         await expect(page.getByTestId("tailor-result")).toBeVisible();
 
         const foreign = () => requests.filter((u) => !u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:") && !u.startsWith(API));
-        const tab = page.getByRole("tab", { name: c.tab });
+        // #88: below 1024 px the phone control has 简历 / 核对 / 改动 / 更多; 匹配 lives behind 更多
+        if (width < 1024) await page.getByRole("tab", { name: /^(More|更多)/ }).or(page.getByRole("radio", { name: /^(More|更多)/ })).first().click();
+        const tab = page.getByRole("tab", { name: c.tab }).or(page.getByRole("radio", { name: c.tab })).or(page.getByRole("button", { name: c.tab })).first();
         await expect(tab).toBeVisible();
         expect(posts.map((p) => p.kind)).toEqual(["main"]);
         await tab.click();

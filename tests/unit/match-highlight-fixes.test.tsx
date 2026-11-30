@@ -25,8 +25,8 @@ const DICT = { en: pick(enMod, "en"), zh: pick(zhMod, "zh") } as const;
 const SLOT = "jd2cv.session";
 const API = "https://api.anthropic.com/v1/messages";
 const T = {
-  en: { tab: /Match analysis/, gen: /^Generate match analysis$/, needKey: "Match analysis needs an API key in AI settings" },
-  zh: { tab: /匹配分析/, gen: /^生成匹配分析$/, needKey: "匹配分析需要先在 AI 设置里填好 API key" },
+  en: { tab: /^Match/, gen: /^Generate match analysis$/, needKey: "Match analysis needs an API key in AI settings" },
+  zh: { tab: /^匹配/, gen: /^生成匹配分析$/, needKey: "匹配分析需要先在 AI 设置里填好 API key" },
 } as const;
 
 const GROWTH = () => caseByLabel(LABEL2);

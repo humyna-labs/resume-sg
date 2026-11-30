@@ -4,8 +4,8 @@
 import { expect, test } from "@playwright/test";
 
 const L = {
-  en: { locale: "en-US", trigger: /^Try an example/, pick: /English · Backend engineer/, gen: /^Generate tailored resume$/, tab: /Match analysis/, label: "Example result (no AI call)", from: "From your resume", notFound: "Not found in your original resume" },
-  zh: { locale: "zh-CN", trigger: /^用示例试试/, pick: /中文 · 增长运营/, gen: /^生成定制简历$/, tab: /匹配分析/, label: "示例结果（未调用 AI）", from: "你的原文", notFound: "原简历里没有找到相关内容" },
+  en: { locale: "en-US", trigger: /^Try an example/, pick: /English · Backend engineer/, gen: /^Generate tailored resume$/, tab: /^Match/, label: "Example result (no AI call)", from: "From your resume", notFound: "Not found in your original resume" },
+  zh: { locale: "zh-CN", trigger: /^用示例试试/, pick: /中文 · 增长运营/, gen: /^生成定制简历$/, tab: /^匹配/, label: "示例结果（未调用 AI）", from: "你的原文", notFound: "原简历里没有找到相关内容" },
 } as const;
 
 for (const lang of ["en", "zh"] as const) {

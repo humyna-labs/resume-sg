@@ -60,7 +60,7 @@ test("a faithful English -> Chinese run shows the Translated group and the cross
   const result = page.getByTestId("tailor-result");
   await expect(result).toContainText(GREEN_CROSS);
   await expect(result).not.toContainText(GREEN);
-  await expect(page.getByTestId("tailor-toolbar").getByRole("button", { name: /save as pdf/i })).toBeEnabled();
+  await expect(page.getByTestId("result-header").getByRole("button", { name: /^(Export|导出)/ })).toBeEnabled();
   await page.screenshot({ path: "test-results/fact-check-4-translated.png", fullPage: true });
   expect(outside, "requests that left the page").toEqual([]);
 });

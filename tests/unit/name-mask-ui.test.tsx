@@ -71,7 +71,7 @@ const T = {
     wrote: (n: string) => `The AI wrote this name as ${n}; please check`,
     addName: /^Add to the name table$/,
     unreadable: "The AI returned something we could not read. Your input is still here.",
-    editInput: "Edit input and regenerate",
+    editInput: "Edit input",
   },
   zh: {
     collapsed: "隐私保护：替换名字 · 可选 · 发给 AI 前把公司名、学校名、姓名换成代号",
@@ -95,7 +95,7 @@ const T = {
     wrote: (n: string) => `名称由 AI 改写为 ${n}，请核对`,
     addName: /^加入名称表$/,
     unreadable: "AI 返回的内容无法识别，你的输入都还在。",
-    editInput: "修改输入后重新生成",
+    editInput: "修改输入",
   },
 } as const;
 

@@ -21,7 +21,9 @@
 //  - result: data-testid="tailor-result" (left column), tabs role="tab", findings as
 //    [data-finding-id="<Finding.id>"] with buttons 删掉这处 / Remove it and 我确认原简历遗漏了，保留 / Keep, my original left it out;
 //    amber findings have a button data-testid="finding-add"; list data-testid="original-lines" (criterion 8a);
-//    toolbar data-testid="tailor-toolbar" (template switch, page count, export buttons),
+//    ui-result-layout (#88): data-testid="result-header" (title, meta line, 修改输入 / 编辑结果 / 导出 ▾), the export menu
+//    (role menu, items role menuitem named exactly "保存为 PDF" / "下载 Markdown"), data-testid="inspector" (the sticky pane);
+//    data-testid="tailor-toolbar" is the document pane header (经典 / 清新 and "n 页 · A4"),
 //    A4 preview data-testid="resume-preview" (with data-template); "编辑结果 / Edit result" opens the editor
 //    (data-testid="resume-editor", and then exactly one data-testid="resume-preview").
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -45,11 +47,12 @@ export const TXT = {
     cancel: "Cancel",
     keepWaiting: "Keep waiting",
     editResult: "Edit result",
-    editInput: "Edit input and regenerate",
+    editInput: "Edit input",
+    export: "Export",
     remove: "Remove it",
     keep: "Keep, my original left it out",
-    exportPdf: /save as pdf/i,
-    exportMd: /download markdown/i,
+    exportPdf: "Save as PDF",
+    exportMd: "Download Markdown",
   },
   zh: {
     resume: "你的原始简历",
@@ -61,13 +64,33 @@ export const TXT = {
     cancel: "取消生成",
     keepWaiting: "继续等待",
     editResult: "编辑结果",
-    editInput: "修改输入后重新生成",
+    editInput: "修改输入",
+    export: "导出",
     remove: "删掉这处",
     keep: "我确认原简历遗漏了，保留",
-    exportPdf: /保存为 ?PDF/i,
-    exportMd: /下载 ?Markdown/i,
+    exportPdf: "保存为 PDF",
+    exportMd: "下载 Markdown",
   },
 } as const;
+
+/** The 导出 / Export trigger of the result header (a button with aria-haspopup="menu"). */
+export const exportTrigger = (lang: L) =>
+  within(main()).getByRole("button", { name: new RegExp(`^${TXT[lang].export}`) }) as HTMLButtonElement;
+/** Click 导出 and return the trigger (the menu is then open). */
+export function openExport(lang: L): HTMLButtonElement {
+  const trigger = exportTrigger(lang);
+  fireEvent.click(trigger);
+  return trigger;
+}
+/** The two export menu items, after the menu is open. */
+export const menuPdf = (lang: L) => screen.getByRole("menuitem", { name: TXT[lang].exportPdf }) as HTMLElement;
+export const menuMd = (lang: L) => screen.getByRole("menuitem", { name: TXT[lang].exportMd }) as HTMLElement;
+/** Open the menu and click 保存为 PDF; returns the trigger (focus must come back to it when the guide closes). */
+export function openPdfFromMenu(lang: L): HTMLButtonElement {
+  const trigger = openExport(lang);
+  fireEvent.click(menuPdf(lang));
+  return trigger;
+}
 
 export const main = () => screen.getByRole("main");
 export const mainText = () => norm(main().textContent ?? "");

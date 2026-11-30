@@ -37,11 +37,16 @@ async function generate(page: Page, out: TailorOutput, original: string, outLang
   await expect(page.getByTestId("tailor-result")).toBeVisible({ timeout: 30_000 });
 }
 
-const bar = (page: Page) => page.getByTestId("tailor-toolbar");
+// #88: the two exports are items of the 导出 / Export menu in the result header.
+const exportTrigger = (page: Page) => page.getByTestId("result-header").getByRole("button", { name: /^(Export|导出)/ });
+async function exportItem(page: Page, name: RegExp): Promise<void> {
+  await exportTrigger(page).click();
+  await page.getByRole("menuitem", { name }).click();
+}
 
 test("criterion 3: Download Markdown suggests resume-en.md and the file holds the resume", async ({ page }) => {
   await generate(page, mdEnOutput(), mdOriginal, "English");
-  const [download] = await Promise.all([page.waitForEvent("download"), bar(page).getByRole("button", { name: MD_BTN }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), exportItem(page, MD_BTN)]);
   expect(download.suggestedFilename()).toBe("resume-en.md");
   const text = readFileSync((await download.path())!, "utf8");
   expect(text.startsWith("# Chen Hai\n")).toBe(true);
@@ -52,7 +57,7 @@ test("criterion 3: Download Markdown suggests resume-en.md and the file holds th
 
 test("criterion 3: a Chinese result downloads as resume-zh.md with Chinese section names", async ({ page }) => {
   await generate(page, mdZhOutput(), mdOriginal, "中文");
-  const [download] = await Promise.all([page.waitForEvent("download"), bar(page).getByRole("button", { name: MD_BTN }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), exportItem(page, MD_BTN)]);
   expect(download.suggestedFilename()).toBe("resume-zh.md");
   const text = readFileSync((await download.path())!, "utf8");
   expect(text.startsWith("# 陈海\n")).toBe(true);
@@ -68,7 +73,7 @@ test("criterion 4: Save as PDF calls window.print() once", async ({ page }) => {
     };
   });
   await generate(page, mdEnOutput(), mdOriginal, "English");
-  await bar(page).getByRole("button", { name: PDF_BTN }).click();
+  await exportItem(page, PDF_BTN);
   expect(await page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(0); // #74: the guide dialog first
   await page.getByRole("dialog").getByRole("button", { name: /open the print window|打开打印窗口/i }).click();
   expect(await page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(1);
@@ -94,7 +99,7 @@ test("criterion 6: print media shows only the print root; the PDF is A4 with sel
   expect(stray, "visible elements outside the print root").toEqual([]);
 
   const shown = await page.locator("body").innerText();
-  for (const gone of ["Not in this version", "What changed", "Save as PDF", "Download Markdown", "Check", "Edit result", "Privacy", "FAQ"]) {
+  for (const gone of ["Not in this version", "What changed", "Not included", "Changes", "Match", "Export", "Edit input", "Tailored result", "AI-generated", "Save as PDF", "Download Markdown", "Check", "Edit result", "Privacy", "FAQ"]) {
     expect(shown, `"${gone}" must not print`).not.toContain(gone);
   }
   expect(shown).toContain("Chen Hai");
@@ -124,9 +129,9 @@ test("criterion 8: no request leaves the page origin during export", async ({ pa
   const seen: string[] = [];
   page.on("request", (q) => seen.push(q.url()));
   const origin = new URL(page.url()).origin;
-  await bar(page).getByRole("button", { name: PDF_BTN }).click();
+  await exportItem(page, PDF_BTN);
   await page.getByRole("dialog").getByRole("button", { name: /open the print window|打开打印窗口/i }).click();
-  const [download] = await Promise.all([page.waitForEvent("download"), bar(page).getByRole("button", { name: MD_BTN }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), exportItem(page, MD_BTN)]);
   await download.path();
   const foreign = seen.filter((u) => !u.startsWith(origin) && !u.startsWith("blob:") && !u.startsWith("data:"));
   expect(foreign).toEqual([]);
@@ -134,7 +139,7 @@ test("criterion 8: no request leaves the page origin during export", async ({ pa
 
 test("criterion 10: with a red item open, print media hides the resume and prints one line", async ({ page }) => {
   await generate(page, redOutput(), ORIGINAL_EN, "English");
-  await expect(bar(page).getByRole("button", { name: PDF_BTN })).toBeDisabled();
+  await expect(exportTrigger(page)).toBeDisabled();
   await expect(page.getByText(NOTICE)).toBeHidden(); // on screen the line is not shown
   await page.emulateMedia({ media: "print" });
   await expect(page.getByText(NOTICE)).toBeVisible();
@@ -151,7 +156,7 @@ test("criterion 10: with a red item open, print media hides the resume and print
 test("criterion 10: once the red item is handled, print media prints the resume and not the line", async ({ page }) => {
   await generate(page, redOutput(), ORIGINAL_EN, "English");
   await page.locator("[data-finding-id]").getByRole("button", { name: /^Keep, my original left it out$/ }).click();
-  await expect(bar(page).getByRole("button", { name: PDF_BTN })).toBeEnabled();
+  await expect(exportTrigger(page)).toBeEnabled();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("[data-print-root]")).toBeVisible();
   const shown = await page.locator("body").innerText();

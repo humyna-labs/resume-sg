@@ -18,7 +18,7 @@ import { factCheck } from "../../src/ai/factCheck.ts";
 import type { TailorOutput } from "../../src/ai/types.ts";
 import { longRoles, shortRoles, synth } from "../fixtures/page-fit.ts";
 import { leafValues } from "./dict-helpers.ts";
-import { control, generateBtn, main, mainText, resetStores, scriptedApi, startFlow } from "./flow-helpers.tsx";
+import { control, exportTrigger, generateBtn, mainText, resetStores, scriptedApi, startFlow } from "./flow-helpers.tsx";
 import { apiOutput } from "../fixtures/tailor-flow.ts";
 import type { L } from "./flow-helpers.tsx";
 
@@ -84,7 +84,7 @@ const previewBullets = () => Array.from(preview().querySelectorAll<HTMLElement>(
 const toolbarText = () => (screen.getByTestId("tailor-toolbar").textContent ?? "").replace(/\s+/g, " ");
 const PAGES = { en: { one: /(^|\D)1 page(?!s)/, two: /(^|\D)2 pages/, many: /(^|\D)([3-9]|\d\d) pages/ }, zh: { one: /(^|\D)1 页/, two: /(^|\D)2 页/, many: /(^|\D)([3-9]|\d\d) 页/ } };
 const WARN = { en: "Still over two pages. Shorten some bullets in your base resume.", zh: "仍超过两页，请精简原简历中的部分要点。" };
-const notIncludedTab = () => control(/^Not in this version/);
+const notIncludedTab = () => control(/^Not included/);
 async function openNotIncluded() {
   fireEvent.click(notIncludedTab());
   return within(screen.getByRole("tabpanel"));
@@ -149,8 +149,7 @@ describe("criterion 5: a long resume is tightened to at most 2 pages; moved bull
     await run("en", output, original, 100);
     await waitFor(() => expect(toolbarText()).toMatch(PAGES.en.two), { timeout: 9000 });
     // Changed by resume-sg#12: no red item is open, so both export buttons are enabled and the hint is gone
-    expect(within(main()).getByRole("button", { name: /save as pdf/i }).hasAttribute("disabled")).toBe(false);
-    expect(within(main()).getByRole("button", { name: /download markdown/i }).hasAttribute("disabled")).toBe(false);
+    expect(exportTrigger("en").disabled).toBe(false); // #88: both exports sit behind the 导出 / Export menu
     expect(mainText()).not.toContain("Export coming soon");
   });
 });
@@ -233,7 +232,7 @@ describe("criteria 4 and 6: still over two pages when nothing can move", () => {
       expect(shown).toHaveLength(6); // one bullet per entry is the floor
       const text = preview().textContent ?? "";
       for (const e of output.resume.experience) expect(text).toContain(e.company);
-      const exportBtn = within(main()).getByRole("button", { name: lang === "en" ? /save as pdf/i : /保存为 ?PDF/i });
+      const exportBtn = exportTrigger(lang);
       // Changed by resume-sg#12: export is enabled (no red item) and the hint is gone; the page count stays as #11 shows it
       expect(exportBtn.hasAttribute("disabled")).toBe(false);
       expect(mainText()).not.toContain(lang === "en" ? "Export coming soon" : "导出即将上线");
