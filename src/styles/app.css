@@ -2148,7 +2148,7 @@ a.card {
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  padding: 24px 0 20px;
+  padding: 16px 0 20px;
 }
 .result-title h2 {
   margin: 0;
