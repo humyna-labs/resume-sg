@@ -85,17 +85,18 @@ for (const lang of ["en", "zh"] as const) {
       });
 
       if (width === 1440) {
-        test("owner: the paper scale is at least 0.8, with a red result and with a clean one", async ({ page }) => {
-          for (const out of [redOutput(), validOutput()]) {
-            await result(page, out);
+        // One wizard walk per test: each test gets a fresh browser context, so no walk meets a restored session (owner, third message).
+        for (const [name, make] of [["a red result", redOutput], ["a clean result", validOutput]] as const) {
+          test(`owner: the paper scale is at least 0.8 with ${name}`, async ({ page }) => {
+            await result(page, make());
             const m = await measure(page);
             expect(m.rootWidth / PAPER, "paper scale at 1440").toBeGreaterThanOrEqual(0.8);
             expect(Math.abs(m.rootCentre - m.canvasCentre)).toBeLessThanOrEqual(2);
             expect(m.canvasShadow).toBe("none");
             expect(m.shadowed.length).toBeGreaterThanOrEqual(1);
             for (const s of m.shadowed) expect(Math.abs(s.width - m.rootWidth)).toBeLessThanOrEqual(1);
-          }
-        });
+          });
+        }
 
         test("owner: the result page is at most 1200 px wide with 32 px side padding; steps 1-4 keep today's width", async ({ page }) => {
           await page.goto("/#/app");
