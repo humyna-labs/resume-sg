@@ -93,7 +93,10 @@ export function AiSettings({ cfg, bare = false, onDeleteAll }: { cfg: AiConfig; 
             data-lpignore="true"
             autoCapitalize="off"
             spellCheck={false}
-            onChange={(e) => onKey(e.target.value)}
+            onChange={(e) => {
+              setResult(null);
+              onKey(e.target.value);
+            }}
           />
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setShown((s) => !s)}>
             {shown ? t("ai.hide") : t("ai.show")}

@@ -369,8 +369,8 @@ export function TailorFlow() {
     const { kept, dropped } = checkMatch(exampleCase.original, exampleCase.jd, exampleCase.match);
     return { output: kept, dropped };
   }, [exampleCase]);
-  const keyBad = useKeyHealth();
-  const ready = sample !== null || (resumeProblem === null && jdProblem === null && !keyMissing && cfg.modelOk && keyBad.state !== "bad");
+  const keyHealth = useKeyHealth();
+  const ready = sample !== null || (resumeProblem === null && jdProblem === null && !keyMissing && cfg.modelOk && keyHealth.state !== "bad");
   const running = phase === "running";
   const active = useMemo(() => activeRows(rows), [rows]);
   // The mask of the current texts, for the counts, the summary and the preview (step 4 only). null: nothing listed, or an input holds a token.
@@ -972,7 +972,7 @@ export function TailorFlow() {
     );
   } else if (step === 4) {
     ok = ready;
-    hints = keyMissing && !sample ? [hint("key", t("flow.hint.key"))] : keyBad.state === "bad" && keyBad.kind && !sample ? [hint("key-bad", t(`ai.msg.${keyBad.kind}` as StrKey))] : [];
+    hints = keyMissing && !sample ? [hint("key", t("flow.hint.key"))] : keyHealth.state === "bad" && keyHealth.kind && !sample ? [hint("key-bad", t(`ai.msg.${keyHealth.kind}` as StrKey))] : [];
     const firstLine = jd.split("\n").find((l) => l.trim() !== "") ?? "";
     const row = (k: string, label: string, value: ReactNode, to: Step) => (
       <div className="wz-row" data-row={k}>
