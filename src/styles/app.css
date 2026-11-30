@@ -2289,6 +2289,8 @@ a.card {
   padding: 28px;
   background: var(--alt);
   border-radius: 0 0 var(--r-card) var(--r-card);
+  /* A stale zoom right after a resize must never widen the page. */
+  overflow-x: clip;
 }
 .doc-canvas > * {
   min-width: 0;
