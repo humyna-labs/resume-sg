@@ -1,19 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// #42 ui-polish (brief v6 sections 5 to 7): header width, contact fallbacks, How it works illustration.
+// #42 ui-polish (brief v6 sections 5 to 7): header width, contact fallbacks.
 
 const DESKTOP = { width: 1440, height: 900 };
-const PHONE = { width: 390, height: 844 };
 const LANGS = ["en", "zh"] as const;
 const LOCALE = { en: "en-US", zh: "zh-CN" } as const;
 const EMAIL = "jd2cv.admin@gmail.com";
 const NAV = {
   en: { how: "How it works", faq: "FAQ", contact: "Contact", copy: /^Copy address/, copied: /Copied/, gmail: /Write in Gmail/, btn: "Send an email" },
   zh: { how: "工作原理", faq: "常见问题", contact: "联系我们", copy: /^复制邮箱/, copied: /已复制/, gmail: /用 Gmail 网页版写信/, btn: "发送邮件" },
-};
-const ALT = {
-  zh: "粘贴 → 选择 → AI 改写 → 逐条核对 → 导出",
-  en: "Paste → Choose → AI rewrites → Check every line → Export",
 };
 
 const header = (page: Page) => page.getByRole("banner").first();
@@ -91,58 +86,6 @@ for (const lang of LANGS) {
       await page.goto("/#/contact");
       await expect(page.getByRole("main").getByRole("link", { name: n.gmail })).toBeVisible();
       await page.screenshot({ path: `test-results/ui-polish-contact-desktop-${lang}.png`, fullPage: true });
-    });
-  });
-
-  test.describe(`criterion 5: illustration, ${lang}`, () => {
-    test.use({ locale: LOCALE[lang] });
-
-    test("1440: loads from the page origin, 100% wide up to 1100 px", async ({ page, baseURL }) => {
-      await page.setViewportSize(DESKTOP);
-      await page.goto("/#/how-it-works");
-      const img = page.getByRole("main").getByRole("img", { name: ALT[lang] });
-      await expect(img).toBeVisible();
-      const origin = new URL(baseURL ?? "http://127.0.0.1:4173").origin;
-      const info = await img.evaluate((el) => {
-        const i = el as HTMLImageElement;
-        const cs = getComputedStyle(i);
-        const p = i.parentElement as HTMLElement;
-        const pcs = getComputedStyle(p);
-        return {
-          src: i.currentSrc,
-          natural: i.naturalWidth,
-          maxWidth: cs.maxWidth,
-          width: i.getBoundingClientRect().width,
-          parentInner: p.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight),
-        };
-      });
-      expect(info.src.startsWith(origin)).toBe(true);
-      expect(info.src).toContain(`how-it-works-${lang}`);
-      expect(info.src.startsWith("data:")).toBe(false);
-      expect(info.natural).toBeGreaterThan(0);
-      expect(info.maxWidth).toBe("1100px");
-      expect(info.width).toBeCloseTo(Math.min(1100, info.parentInner), 0);
-      // at the top: before the text steps
-      const imgBox = await img.boundingBox();
-      const olBox = await page.getByRole("main").locator("ol").first().boundingBox();
-      expect((imgBox?.y ?? 0) + (imgBox?.height ?? 0)).toBeLessThanOrEqual((olBox?.y ?? 0) + 1);
-      await page.screenshot({ path: `test-results/ui-polish-how-desktop-${lang}.png`, fullPage: true });
-    });
-
-    test("under 760 px the image is hidden and the text steps remain", async ({ page }) => {
-      await page.setViewportSize(PHONE);
-      await page.goto("/#/how-it-works");
-      const img = page.getByRole("main").locator("img");
-      await expect(img).toHaveCount(1);
-      await expect(img).toBeHidden();
-      expect(await img.evaluate((e) => getComputedStyle(e).display)).toBe("none");
-      await expect(page.getByRole("main").locator("ol > li")).toHaveCount(6);
-      await expect(page.getByRole("main").locator("ol").first()).toBeVisible();
-      await page.screenshot({ path: `test-results/ui-polish-how-mobile-${lang}.png`, fullPage: true });
-      await page.setViewportSize({ width: 759, height: 844 });
-      await expect(img).toBeHidden();
-      await page.setViewportSize({ width: 760, height: 844 });
-      await expect(img).toBeVisible();
     });
   });
 }

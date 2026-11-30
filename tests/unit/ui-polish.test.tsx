@@ -1,6 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/App.tsx";
 import { CONTACT_EMAIL } from "../../src/config.ts";
@@ -24,12 +23,6 @@ function setup(hash: string, lang: L) {
 }
 const main = () => screen.getByRole("main");
 const header = () => screen.getByRole("banner");
-
-const SVG_DIR = "src/assets/illustrations";
-const HASH = {
-  zh: "07c5b7e29b58f106e7abb50762ff619d24e63303c7520cd1a15ba8f5c99d04e9",
-  en: "83039c382468e2a4a1234f531809821de7968fe05d9a41f2d099b860aa98fec6",
-} as const;
 
 beforeEach(() => {
   window.location.hash = "";
@@ -161,51 +154,6 @@ describe("criterion 3: contact fallbacks", () => {
     const src = readFileSync("src/pages/Contact.tsx", "utf8");
     expect(src).toMatch(/CONTACT_EMAIL/);
     expect(src).not.toMatch(/jd2cv\.admin@gmail\.com/);
-  });
-});
-
-describe("criterion 4: illustration files", () => {
-  for (const lang of ["zh", "en"] as const) {
-    const path = `${SVG_DIR}/how-it-works-${lang}.svg`;
-    it(`${lang}: byte for byte, no script, href or url(`, () => {
-      expect(existsSync(path), `${path} exists`).toBe(true);
-      const buf = readFileSync(path);
-      expect(createHash("sha256").update(buf).digest("hex")).toBe(HASH[lang]);
-      const s = buf.toString("utf8");
-      expect(s.endsWith("\n")).toBe(false);
-      expect(s.includes("\n")).toBe(false);
-      expect(s).not.toContain("<script");
-      expect(s).not.toContain("href");
-      expect(s).not.toContain("url(");
-    });
-  }
-});
-
-describe("criterion 5: illustration on the How it works page", () => {
-  const ALT = {
-    zh: "粘贴 → 选择 → AI 改写 → 逐条核对 → 导出",
-    en: "Paste → Choose → AI rewrites → Check every line → Export",
-  } as const;
-  for (const lang of ["zh", "en"] as const) {
-    it(`${lang}: img with the site language file, alt text, before the text steps`, () => {
-      setup("#/how-it-works", lang);
-      const img = within(main()).getByAltText(ALT[lang]) as HTMLImageElement;
-      expect(img.tagName).toBe("IMG");
-      const src = img.getAttribute("src") ?? "";
-      expect(src).toMatch(new RegExp(`how-it-works-${lang}[^/]*\\.svg(\\?.*)?$`));
-      expect(src).not.toMatch(/^data:/);
-      expect(main().querySelector("svg")).toBeNull();
-      const ol = main().querySelector("ol");
-      expect(ol).not.toBeNull();
-      expect(img.compareDocumentPosition(ol as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(ol?.querySelectorAll(":scope > li").length).toBe(6);
-    });
-  }
-  it("switching language switches the file", () => {
-    setup("#/how-it-works", "en");
-    fireEvent.click(within(header()).getByRole("button", { name: /中文/ }));
-    const img = within(main()).getByAltText(ALT.zh);
-    expect(img.getAttribute("src")).toMatch(/how-it-works-zh/);
   });
 });
 

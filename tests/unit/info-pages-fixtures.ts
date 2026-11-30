@@ -63,21 +63,125 @@ export const FAQ: Qa[] = [
     enA: "Email us from the Contact page. Please do not include your API key or your full resume." },
 ];
 
-export const STEPS = {
-  en: [
-    ["Start with your resume", "Paste your resume text for the AI to organise, or fill in the form."],
-    ["Add your API key", "Sent only to Anthropic, not saved by default."],
-    ["Paste the job description", "Choose the output language and a tailoring mode."],
-    ["AI tailors it", "It rephrases, reorders, merges and translates, and adds no facts."],
-    ["Check it", "Review \"What changed\", \"Not in this version\" and anything in red; the app has already checked employers, dates, degrees and numbers."],
-    ["Pick a template and export", "One or two pages, as PDF or Markdown."],
-  ],
-  zh: [
-    ["准备原始简历", "粘贴原简历的文字让 AI 整理，或者逐项填写。"],
-    ["填入你的 API key", "只发送给 Anthropic，默认不保存。"],
-    ["粘贴职位描述", "选择输出语言（中文或英文）和定制方式。"],
-    ["AI 定制", "只改写、调整顺序、合并和翻译，不新增任何事实。"],
-    ["逐项核对", "看\"改动清单\"\"本版未放入\"和标红项；程序已经替你把公司、日期、学历和数字核对了一遍。"],
-    ["选择模板并导出", "1 到 2 页，导出 PDF 或 Markdown。"],
-  ],
+// resume-sg#102 (brief v12 section 1.2): the How it works texts, word for word. Synthetic, no personal data.
+export interface HowText {
+  h1: string;
+  sub: string;
+  steps: [string, string][];
+  tag: string;
+  noKey: string;
+  noKeyLink: string;
+  flow: { h2: string; you: string; youSub: string; ai: string; aiSub: string; none: string };
+  facts: [string, string][];
+  rolesH2: string;
+  roles: [string, string, string][];
+  cmp: { h2: string; lead: string; colThem: string; colUs: string; rows: [string, string, string][]; foot: string };
+  close: string;
+  start: string;
+  example: string;
+}
+
+export const HOW: { zh: HowText; en: HowText } = {
+  zh: {
+    h1: "五步，得到一份对口的简历。",
+    sub: "你只需要贴两段文字。改写交给 AI，核对交给代码，最后由你决定。",
+    steps: [
+      ["你的简历", "粘贴原简历全文，中文或英文都可以。AI 只会用这里写到的内容。"],
+      ["职位描述", "把招聘页上的职责和要求整段复制过来，越完整越准。"],
+      ["模板与方式", "选模板、输出语言和定制方式：均衡、突出成果或转行。生成之后也能换模板。"],
+      ["生成", "填入你的 key，选模型，点生成。想隐藏的公司名、学校名可以写进名称表，发送前会换成代号。"],
+      ["结果", "先看核对：标红的处理完才能导出。再看改动和未放入的内容，需要的一点就加回来，也可以直接编辑。最后导出 PDF 或 Markdown。"],
+    ],
+    tag: "需要 Anthropic key",
+    noKey: "还没有 key？先看一个完整的例子：不调用 AI，也不花钱。",
+    noKeyLink: "看个例子 ›",
+    flow: {
+      h2: "你的简历只在两处之间传递。",
+      you: "你的浏览器",
+      youSub: "输入、核对、排版都在这里完成",
+      ai: "Anthropic",
+      aiSub: "用你的 key，只在你点生成时",
+      none: "JD2CV 没有后台服务器：不接收、也不保存你的简历和 key。",
+    },
+    facts: [
+      ["key 只在内存里", "默认不保存，关闭页面就消失。"],
+      ["标签页里保存 2 小时", "刷新不丢，2 小时后自动清除。"],
+      ["名字先换成代号", "名称表里的名字，AI 看不到原文。"],
+    ],
+    rolesH2: "AI 改写，代码核对，你来决定。",
+    roles: [
+      ["AI", "只改写，不新增", "改写、调整顺序、合并、翻译，把职位描述的说法对应到你已有的经历。不新增公司、职位、日期、学历、数字或技能。"],
+      ["代码", "逐条核对", "把日期、数字、联系方式和每一句的出处和原简历对照。对不上的标红或标黄，没有内容会悄悄消失。"],
+      ["你", "最后拍板", "保留、删除、加回，或者直接编辑。红色项处理完，才能导出。"],
+    ],
+    cmp: {
+      h2: "背后都是 Claude，JD2CV 多做了这几件事。",
+      lead: "和把简历直接贴进 Claude 聊天相比：",
+      colThem: "在 Claude 聊天里",
+      colUs: "在 JD2CV 里",
+      rows: [
+        ["核对", "改写后的每一句，要你自己对照原文", "代码逐条核对日期、数字和出处，对不上的标出来"],
+        ["删掉的内容", "要你自己发现", "列在\"未放入\"，一点就加回"],
+        ["版面", "得到一段文字，还要自己排版", "直接排进模板，控制在 1–2 页，导出 PDF"],
+        ["提示词", "自己写，自己调", "三种定制方式已经调好"],
+        ["隐私", "名字原样发出", "名称表里的名字先换成代号"],
+        ["费用", "用你的 Claude 账号（免费版或订阅）", "用你的 API key，按实际用量付给 Anthropic"],
+      ],
+      foot: "想讨论职业方向、开放式地改写，Claude 聊天更合适；要一份能直接投递、每一句都有出处的简历，用 JD2CV。",
+    },
+    close: "试一次，大约几分钟。",
+    start: "开始定制",
+    example: "看个例子 ›",
+  },
+  en: {
+    h1: "Five steps to a resume that fits the job.",
+    sub: "You paste two pieces of text. The AI rewrites, code checks, and you decide.",
+    steps: [
+      ["Your resume", "Paste the full text, in Chinese or English. The AI uses only what is written here."],
+      ["Job description", "Copy the duties and requirements from the job ad. The more complete, the better the fit."],
+      ["Template and style", "Pick a template, the output language and a style: Balanced, Results first or Career change. You can switch templates afterwards."],
+      ["Generate", "Add your key, pick a model and generate. Company or school names you put in the name table are replaced with codes before sending."],
+      ["Result", "Start with the checks: red items must be resolved before export. Review the changes and what was left out, add anything back with one click, or edit directly. Then export as PDF or Markdown."],
+    ],
+    tag: "Needs an Anthropic key",
+    noKey: "No key yet? Walk through a full example. No AI call, no cost.",
+    noKeyLink: "See an example ›",
+    flow: {
+      h2: "Your resume travels between two places only.",
+      you: "Your browser",
+      youSub: "Input, checks and layout all happen here",
+      ai: "Anthropic",
+      aiSub: "With your key, only when you generate",
+      none: "JD2CV has no backend: it never receives or stores your resume or key.",
+    },
+    facts: [
+      ["Key in memory only", "Not saved by default; gone when you close the page."],
+      ["Kept in this tab for 2 hours", "Survives a refresh; cleared after 2 hours."],
+      ["Names become codes", "The AI never sees the names in your name table."],
+    ],
+    rolesH2: "The AI rewrites. Code checks. You decide.",
+    roles: [
+      ["AI", "Rewrites, never adds", "Rewrites, reorders, merges and translates, and matches the job's wording to experience you already have. Adds no employers, titles, dates, degrees, numbers or skills."],
+      ["Code", "Checks every line", "Compares dates, numbers, contact details and the source of every line with your original. Anything that does not match is flagged; nothing disappears silently."],
+      ["You", "Have the final say", "Keep, remove, add back or edit. Red items must be resolved before export."],
+    ],
+    cmp: {
+      h2: "Both use Claude. JD2CV does a few things more.",
+      lead: "Compared with pasting your resume into Claude chat:",
+      colThem: "In Claude chat",
+      colUs: "In JD2CV",
+      rows: [
+        ["Checking", "You compare every line with your original yourself", "Code checks dates, numbers and the source of every line, and flags what does not match"],
+        ["Left-out content", "You have to spot it yourself", "Listed under \"Not included\"; one click adds it back"],
+        ["Layout", "You get text and lay it out yourself", "Laid out in a template, kept to 1–2 pages, exported as PDF"],
+        ["Prompts", "You write and tune them", "Three styles, already tuned"],
+        ["Privacy", "Names are sent as written", "Names in the name table are replaced with codes first"],
+        ["Cost", "Your Claude account (free or paid plan)", "Your API key; you pay Anthropic for what you use"],
+      ],
+      foot: "For open-ended advice or career questions, Claude chat is the better tool. For a ready-to-send resume where every line has a source, use JD2CV.",
+    },
+    close: "Try it. It takes a few minutes.",
+    start: "Start tailoring",
+    example: "See an example ›",
+  },
 };

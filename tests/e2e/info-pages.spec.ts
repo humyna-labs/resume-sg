@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const PAGES = [
-  { hash: "#/how-it-works", name: "how-it-works", h1: { en: "How it works", zh: "工作原理" } },
+  { hash: "#/how-it-works", name: "how-it-works", h1: { en: "Five steps to a resume that fits the job.", zh: "五步，得到一份对口的简历。" } },
   { hash: "#/faq", name: "faq", h1: { en: "FAQ", zh: "常见问题" } },
   { hash: "#/contact", name: "contact", h1: { en: "Contact us", zh: "联系我们" } },
   { hash: "#/privacy", name: "privacy", h1: { en: "Privacy", zh: "隐私" } },
