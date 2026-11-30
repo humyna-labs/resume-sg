@@ -238,13 +238,14 @@ function arrowKeys(e: KeyboardEvent<HTMLElement>, count: number, current: number
   radios[next]?.focus();
 }
 
-function Stepper({ step, locked, onGo }: { step: Step; locked: boolean; onGo: (s: Step) => void }) {
+export function Stepper({ step, locked, onGo, lead, allDone }: { step: Step; locked: boolean; onGo: (s: Step) => void; lead?: ReactNode; allDone?: boolean }) {
   const t = useT();
   return (
     <ul className="wz-steps" data-testid="wizard-progress" aria-label={t("wz.nav")}>
+      {lead ? <li className="wz-lead-pill">{lead}</li> : null}
       {STEP_NAME.map((name, i) => {
         const n = (i + 1) as Step;
-        const state = n < step ? "done" : n === step ? "current" : "todo";
+        const state = n === step ? "current" : n < step || allDone ? "done" : "todo";
         const dot = <span className="wz-dot" aria-hidden="true">{state === "done" ? "✓" : n}</span>;
         return (
           <li key={name} className={`wz-st ${state}`} data-step={n} data-state={state} aria-current={state === "current" ? "step" : undefined}>

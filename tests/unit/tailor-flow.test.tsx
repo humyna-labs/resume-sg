@@ -403,7 +403,7 @@ for (const lang of LANGS) {
       expect(mainText()).not.toContain(norm(t.green));
       // #88: one 导出 / Export button holds both items; it is disabled with the reason while a red item is open
       expect(exportTrigger(lang).disabled).toBe(true);
-      expect(mainText()).toMatch(lang === "en" ? /Fix the 1 red items? to export/ : /先处理 1 条红色项，才能导出/);
+      expect(mainText()).toMatch(lang === "en" ? /Fix the 1 red item to export/ : /先处理 1 条红色项，才能导出/);
       fireEvent.click(exportTrigger(lang));
       expect(screen.queryByRole("menu")).toBeNull();
       expect(unresolvedCount(findings, {})).toBe(1);
@@ -612,7 +612,7 @@ describe("criterion 13: dictionaries", () => {
         "All dates, numbers and sources were found in your original",
         "Possibly missing", "Original lines", "Edit input", "Edit result", "Remove it",
         "Keep, my original left it out", "AI-generated · check every line before you send it", "Not included",
-        "Changes", "Tailored result", "Export", "Match",
+        "Changes", "Tailored result", "Export", "Match", "red items to export", "still need your check",
       ],
       zh: [
         "你的原始简历", "职位描述（JD）", "生成定制简历", "通常需要 1–3 分钟", "用示例试试",
@@ -620,7 +620,7 @@ describe("criterion 13: dictionaries", () => {
         "AI 返回的内容无法识别，你的输入都还在。",
         "日期、数字和出处都能在原简历里找到",
         "可能遗漏", "原文对照", "修改输入", "编辑结果", "删掉这处",
-        "我确认原简历遗漏了，保留", "AI 生成 · 投递前请逐条核对", "未放入", "改动", "核对", "定制结果", "导出", "匹配",
+        "我确认原简历遗漏了，保留", "AI 生成 · 投递前请逐条核对", "未放入", "改动", "核对", "定制结果", "导出", "匹配", "条红色项，才能导出", "请你确认",
         "对照职位描述改写", "核对公司、职位、日期和数字", "排进模板，控制在 1–2 页", "取消生成",
       ],
     };

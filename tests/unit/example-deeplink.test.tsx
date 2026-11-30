@@ -208,14 +208,15 @@ describe("criterion 6: the example page links each case by its own id", () => {
   for (const lang of ["en", "zh"] as const) {
     it(`Try this example links to #/app?sample=<id> for each case, ${lang}`, async () => {
       const name = { en: "Try this example", zh: "用这个例子试一试" }[lang];
-      const label2 = "中文 · 增长运营 / Chinese · Growth operations";
+      const label2 = { en: "Chinese · Growth", zh: "中文 · 增长运营" }[lang];
       open(lang, "#/example");
-      const href = () => within(main()).getByRole("link", { name }).getAttribute("href");
+      // #89: the link and the case radiogroup are in the sticky example bar
+      const bar = screen.getByTestId("example-bar");
+      const href = () => within(bar).getByRole("link", { name }).getAttribute("href");
       expect(href()).toBe("#/app?sample=backend-en");
-      const sw = within(main());
-      const second = [...sw.queryAllByRole("radio"), ...sw.queryAllByRole("tab"), ...sw.queryAllByRole("button")].find(
-        (e) => (e.textContent ?? "").replace(/\s+/g, " ").trim() === label2,
-      ) as HTMLElement;
+      const second = within(bar)
+        .getAllByRole("radio")
+        .find((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim() === label2) as HTMLElement;
       second.click();
       await vi.waitFor(() => expect(href()).toBe("#/app?sample=growth-zh"));
     });
