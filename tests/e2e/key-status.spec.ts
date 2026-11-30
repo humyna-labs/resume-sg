@@ -15,8 +15,8 @@ const OWNER_KEY = "owner-typed-invalid-key-111";
 const GOOD_KEY = "sk-ant-fakekey-abcd3f9a";
 const CHANGED_KEY = "sk-ant-fakekey-abcd3f9b";
 const T = {
-  en: { untested: "Not tested yet", ok: "Works", test: "Test connection", change: "Change", label: "Anthropic API key", bad: "The key is not valid.", hint: "Anthropic keys usually start with sk-ant-" },
-  zh: { untested: "还没测试", ok: "可以使用", test: "测试连接", change: "修改", label: "Anthropic API key（密钥）", bad: "key 无效", hint: "sk-ant-" },
+  en: { try: "Try this example", keep: "Keep my text", untested: "Not tested yet", ok: "Works", test: "Test connection", change: "Change", label: "Anthropic API key", bad: "The key is not valid.", hint: "Anthropic keys usually start with sk-ant-" },
+  zh: { try: "用这个例子试一试", keep: "保留我的内容", untested: "还没测试", ok: "可以使用", test: "测试连接", change: "修改", label: "Anthropic API key（密钥）", bad: "key 无效", hint: "sk-ant-" },
 } as const;
 const SIZES = [
   { w: 1440, h: 900 },
@@ -47,9 +47,21 @@ for (const lang of ["en", "zh"] as const) {
         await mock(page, 200);
         await page.goto("/#/app");
         await walkToStep4(page, "Sam Sample", "Any job", OWNER_KEY);
-        // away and back, as the keep-my-content path does: the step 4 row mounts again
-        await page.getByTestId("step-footer").getByRole("button", { name: /^(← Back|← 上一步)$/ }).click();
-        await page.getByTestId("step-next").click();
+        // the owner's trigger: in-app route change to the example page, "Try this example", then "Keep my text"
+        // autosave is debounced to one second: wait until the typed text is in the saved session before leaving the page
+        await expect.poll(() => page.evaluate(() => sessionStorage.getItem("jd2cv.session") ?? ""), { timeout: 4000 }).toContain("Sam Sample");
+        await page.evaluate(() => { window.location.hash = "#/example"; });
+        const tryLink = page.getByRole("link", { name: c.try, exact: true }).locator("visible=true").first(); // the sticky bar (1440) or the bottom bar (390)
+        await expect(tryLink).toBeVisible();
+        await tryLink.click();
+        const dialog = page.getByRole("alertdialog");
+        await expect(dialog).toBeVisible();
+        await dialog.getByRole("button", { name: c.keep, exact: true }).click();
+        await expect(dialog).toHaveCount(0);
+        // the saved session reopens on the step the user left; go forward until step 4 (the key row) shows again
+        const keyField = row(page).getByLabel(c.label, { exact: true });
+        const next = page.getByTestId("step-next");
+        for (let i = 0; i < 4 && !(await keyField.isVisible()); i++) await next.click();
         await expect(row(page).getByLabel(c.label, { exact: true })).toBeVisible();
         await expect(row(page)).toContainText(c.hint);
         await expect(row(page)).not.toContainText(/Connected|已连接/);
