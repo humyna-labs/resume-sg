@@ -138,8 +138,10 @@ describe("resume-sg#102 criterion 2: How it works (brief v12 section 1)", () => 
         pos = a;
       }
       // the old "AI does / AI never" cards are gone
-      for (const h of lang === "en" ? ["The AI does", "The AI never"] : ["AI 会做", "AI 不会做"])
+      // (not "The AI never": how.fact.3.l legitimately says "The AI never sees the names...")
+      for (const h of lang === "en" ? ["The AI does", "What the AI never"] : ["AI 会做", "AI 不会做"])
         expect(t).not.toContain(h);
+      expect(main().querySelector(".how-never, [data-how-never]")).toBeNull();
     });
     it(`comparison table: three columns, six rows, ticks in the JD2CV column, footnote, ${lang}`, () => {
       setup("#/how-it-works", lang);
