@@ -1,6 +1,7 @@
-// resume-sg#20 criterion 3 (unit): the fact-check line of the page is computed at runtime from the fixture, never a
-// hard-coded badge. The fixtures module is replaced by a copy whose first case has an added employer; the page must
-// show the finding instead of "nothing added". Hook: data-testid="example-factcheck".
+// resume-sg#20 criterion 3 (unit), updated by resume-sg#89: the 核对 / Check tab of the example page is computed at runtime
+// from the fixture, never hard-coded: the green line, the red summary and the per-kind counts all come from the same
+// fact-check run. The fixtures module is replaced by a copy whose first case has an added employer; the page must show
+// the finding, a red summary and counts that changed, and no finding action buttons. Hooks: example-page-helpers.tsx.
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { factCheck } from "../../src/ai/factCheck.ts";
@@ -25,10 +26,11 @@ vi.mock("../../src/examples/index.ts", async (importOriginal) => {
 });
 
 import { App } from "../../src/App.tsx";
+import { checkCounts } from "../../src/examples/checkCounts.ts";
 import { SAMPLE_CASES } from "../../src/examples/index.ts";
+import { KINDS, T, countOf } from "./example-page-helpers.tsx";
 
 const norm = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
-const CLEAN = { en: "Employers, titles, dates, degrees and numbers checked: nothing added", zh: "公司、职位、日期、学历和数字已核对：没有新增内容" };
 
 beforeEach(() => {
   window.location.hash = "";
@@ -40,7 +42,7 @@ afterEach(() => {
 
 for (const lang of ["en", "zh"] as const) {
   describe(`fact-check line is not hard-coded, ${lang}`, () => {
-    it("a fixture with an added employer shows the finding and not the clean sentence", () => {
+    it("a fixture with an added employer shows the finding, a red summary and changed counts, and no finding actions", () => {
       const c = SAMPLE_CASES[0];
       expect(c?.output.resume.experience.some((e) => e.company === "Phantom Corp")).toBe(true);
       if (!c) throw new Error("no case");
@@ -50,10 +52,31 @@ for (const lang of ["en", "zh"] as const) {
       vi.spyOn(window.navigator, "language", "get").mockReturnValue(lang === "en" ? "en-US" : "zh-CN");
       window.location.hash = "#/example";
       render(<App />);
-      const line = norm(within(screen.getByRole("main")).getByTestId("example-factcheck").textContent);
-      expect(line).not.toContain(CLEAN[lang]);
-      expect(line.length).toBeGreaterThan(0);
-      expect(findings.some((f) => (f.value && line.includes(norm(f.value))) || (f.where && line.includes(norm(f.where)))), `the line shows no finding: ${line}`).toBe(true);
+      const panel = within(screen.getByTestId("inspector")).getByRole("tabpanel");
+      const line = screen.getByTestId("example-factcheck");
+      expect(panel.contains(line)).toBe(true);
+      expect(line.getAttribute("data-tone")).toBe("red");
+      const text = norm(panel.textContent);
+      if (lang === "zh") expect(text).not.toContain(T.zh.ok);
+      expect(
+        findings.some((f) => (f.value && text.includes(norm(f.value))) || (f.where && text.includes(norm(f.where)))),
+        `the panel shows no finding: ${text}`,
+      ).toBe(true);
+      expect(panel.querySelectorAll("[data-finding-id]").length).toBeGreaterThan(0);
+
+      // counts: equal to the count function on the doctored case, and changed against the same case without the employer
+      const want = checkCounts(c.original, c.output, { outputLang: c.lang });
+      const clean = structuredClone(c);
+      clean.output.resume.experience = clean.output.resume.experience.filter((e) => e.id !== "e99");
+      const base = checkCounts(clean.original, clean.output, { outputLang: clean.lang });
+      for (const k of KINDS) expect(countOf(k), k).toEqual(want[k]);
+      expect(countOf("orgs").found).toBeLessThan(countOf("orgs").checked);
+      expect(countOf("orgs").checked).toBeGreaterThan(base.orgs.checked);
+      expect(countOf("entries").checked).toBe(base.entries.checked + 1);
+
+      // finding actions are hidden on the example page
+      expect(within(panel).queryAllByRole("button", { name: /Keep|Remove|Put back|Add|保留|删掉|放回|加上|加入/ })).toHaveLength(0);
+      expect(document.querySelectorAll('[data-finding-id] button, [data-testid^="finding-add"]')).toHaveLength(0);
     });
   });
 }

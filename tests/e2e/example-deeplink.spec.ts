@@ -16,7 +16,10 @@ for (const lang of ["en", "zh"] as const) {
       const urls: string[] = [];
       page.on("request", (q) => urls.push(q.url()));
       await page.goto("/#/example");
-      await page.getByRole("main").getByRole("link", { name: TRY[lang] }).click();
+      // #89: the link lives in the sticky example bar; check its href first
+      const tryLink = page.getByTestId("example-bar").getByRole("link", { name: TRY[lang] });
+      await expect(tryLink).toHaveAttribute("href", "#/app?sample=backend-en");
+      await tryLink.click();
       await expect(page.getByLabel(/^(Your current resume|你的原始简历)/)).toHaveValue(/Jamie Lin — Backend Engineer/);
       await expect.poll(() => page.evaluate(() => window.location.hash)).not.toContain("sample");
       expect(await page.evaluate(() => window.location.hash)).toMatch(/^#\/app/);
