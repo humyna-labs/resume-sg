@@ -23,7 +23,7 @@ const nowMonth = (): string => {
 /** Renders the active template off screen (in the browser, nothing is sent anywhere) and counts its A4 pages. */
 function measurer(tpl: TemplateId, lang: OutputLang) {
   // The same ancestors and classes as the visible preview, so that inherited text styles (and so the page breaks) match.
-  const chain = ["wz wz-result", "pane doc-pane", "doc-canvas", "preview fpreview", "paper-fit", "tpl-stage"].map((c) => {
+  const chain = ["wz wz-result", "result-grid", "pane doc-pane", "doc-canvas", "preview fpreview", "paper-fit", "tpl-stage"].map((c) => {
     const el = document.createElement("div");
     el.className = c;
     return el;
@@ -31,7 +31,7 @@ function measurer(tpl: TemplateId, lang: OutputLang) {
   chain.forEach((el, i) => chain[i - 1]?.appendChild(el));
   const outer = chain[0] as HTMLElement;
   const host = chain[chain.length - 1] as HTMLElement;
-  (chain[3] as HTMLElement).setAttribute("data-template", tpl);
+  (chain[4] as HTMLElement).setAttribute("data-template", tpl);
   outer.setAttribute("aria-hidden", "true");
   outer.style.cssText = "position:fixed;left:-10000px;top:0;width:1400px;visibility:hidden;pointer-events:none;";
   (document.querySelector(".wz")?.parentElement ?? document.body).appendChild(outer);
