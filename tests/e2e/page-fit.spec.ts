@@ -104,6 +104,9 @@ test("criterion 5: dashed page-break guides on screen only, one per page break",
   if (pageBox && guideBox) {
     const scale = pageBox.width / 794;
     expect(Math.abs((guideBox.y - pageBox.y) / scale - 1123)).toBeLessThan(6);
+    // #96: the guide moves and scales with the paper: same x and width as the page box
+    expect(Math.abs(guideBox.x - pageBox.x), "guide x follows the page box").toBeLessThanOrEqual(2);
+    expect(Math.abs(guideBox.width - pageBox.width), "guide width follows the page box").toBeLessThanOrEqual(2);
   }
   await expect(guides.first()).toBeVisible();
   await page.emulateMedia({ media: "print" });
