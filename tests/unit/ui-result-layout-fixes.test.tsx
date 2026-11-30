@@ -135,22 +135,25 @@ for (const lang of LANGS) {
     });
     it("an amber name line gets the 没问题 action and counts as open until it is used", async () => {
       await nameLineResult(lang);
-      const line = document.querySelector<HTMLElement>("[data-finding-id]");
-      expect(line, "the name line").toBeTruthy();
-      expect(summary()).toContain(STILL[lang](1));
+      const line = screen.getByTestId("finding-add-name").closest<HTMLElement>("[data-finding-id]");
+      expect(line, "the name line card").toBeTruthy();
+      // the fixture also holds a translated amber line, so count what is open instead of assuming 1
+      const n = document.querySelectorAll("[data-finding-id].amber:not(.done)").length;
+      expect(n).toBeGreaterThanOrEqual(1);
+      expect(summary()).toContain(STILL[lang](n));
       expect(summary()).not.toContain(READY[lang]);
       const ok = within(line as HTMLElement).getByRole("button", { name: d["flow.keepOk"] });
-      // the add-to-table action stays next to it
-      expect(within(line as HTMLElement).getByTestId("finding-add-name")).toBeTruthy();
       fireEvent.click(ok);
-      expect(summary()).toContain(READY[lang]);
-      expect(summary()).not.toContain(STILL[lang](1));
+      expect(summary()).not.toContain(STILL[lang](n));
+      if (n === 1) expect(summary()).toContain(READY[lang]);
+      else expect(summary()).toContain(STILL[lang](n - 1));
     });
     it("an amber name line also stops counting once the name is added to the table", async () => {
       await nameLineResult(lang);
-      expect(summary()).toContain(STILL[lang](1));
+      const n = document.querySelectorAll("[data-finding-id].amber:not(.done)").length;
+      expect(summary()).toContain(STILL[lang](n));
       fireEvent.click(screen.getByTestId("finding-add-name"));
-      expect(summary()).not.toContain(STILL[lang](1));
+      expect(summary()).not.toContain(STILL[lang](n));
     });
   });
 
