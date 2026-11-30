@@ -23,7 +23,7 @@ const nowMonth = (): string => {
 /** Renders the active template off screen (in the browser, nothing is sent anywhere) and counts its A4 pages. */
 function measurer(tpl: TemplateId, lang: OutputLang) {
   // The same ancestors and classes as the visible preview, so that inherited text styles (and so the page breaks) match.
-  const chain = ["wz wz-result", "fgrid res", "fcol", "card preview fpreview", "tpl-stage"].map((c) => {
+  const chain = ["wz wz-result", "pane doc-pane", "doc-canvas", "preview fpreview", "paper-fit", "tpl-stage"].map((c) => {
     const el = document.createElement("div");
     el.className = c;
     return el;

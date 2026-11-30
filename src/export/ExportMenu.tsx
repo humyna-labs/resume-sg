@@ -15,10 +15,12 @@ interface Props {
   /** Disabled (with the reason elsewhere on the page, named by `describedBy`) while red items are open. */
   blocked: boolean;
   describedBy?: string;
+  /** The tooltip while blocked; the editor keeps the old text. */
+  reason?: string;
 }
 
 /** The result page's 导出 / Export menu: Save as PDF (opens the PDF guide) and Download Markdown. */
-export function ExportMenu({ resume, lang, pages, blocked, describedBy }: Props) {
+export function ExportMenu({ resume, lang, pages, blocked, describedBy, reason }: Props) {
   const t = useT();
   const menuId = useId();
   const [open, setOpen] = useState(false);
@@ -73,7 +75,7 @@ export function ExportMenu({ resume, lang, pages, blocked, describedBy }: Props)
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-describedby={blocked ? describedBy : undefined}
-        title={blocked ? t("flow.export.reason") : undefined}
+        title={blocked ? (reason ?? t("flow.export.reason")) : undefined}
         disabled={blocked}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => {
@@ -99,8 +101,10 @@ export function ExportMenu({ resume, lang, pages, blocked, describedBy }: Props)
             onKeyDown={(e) => onItemKey(e, 0)}
             onClick={() => {
               setOpen(false);
-              if (skip) printWithTitle(lang);
-              else setGuide(true);
+              if (skip) {
+                trigger.current?.focus();
+                printWithTitle(lang);
+              } else setGuide(true);
             }}
           >
             <span>{pdfName}</span>

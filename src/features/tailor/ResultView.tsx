@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { unresolvedCount } from "../../ai/factCheck.ts";
 import type { Decision, Finding, TailorOutput } from "../../ai/types.ts";
@@ -7,7 +7,7 @@ import { useT } from "../../i18n/index.ts";
 import type { Resume } from "../../resume/model.ts";
 import { TEMPLATES } from "../../templates/index.ts";
 import type { TemplateId } from "../../templates/index.ts";
-import { PAGE_H } from "../../layout/pageFit.ts";
+import { PAGE_H, PAGE_W } from "../../layout/pageFit.ts";
 import { Segmented } from "../../app/Segmented.tsx";
 import { ExportMenu } from "../../export/ExportMenu.tsx";
 import { TemplateView } from "../templates/TemplateView.tsx";
@@ -150,6 +150,9 @@ function FindingRow({
           <button type="button" className="btn btn-sm btn-secondary" data-testid="finding-add-name" onClick={() => onAddName?.(f)}>
             {t("mask.name.add")}
           </button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => onDecide(f.id, "kept")}>
+            {t("flow.keepOk")}
+          </button>
         </div>
       ) : nameNote || translated ? (
         <div className="facts">
@@ -230,6 +233,8 @@ export interface ResultProps {
   onAddName?: (f: Finding) => void;
 }
 
+const decisionOpen = (d: Decision | undefined): boolean => d !== "removed" && d !== "kept" && d !== "added";
+
 const NARROW = "(max-width: 1023px)";
 const isNarrow = (): boolean => typeof window.matchMedia === "function" && window.matchMedia(NARROW).matches;
 
@@ -251,6 +256,23 @@ function useNarrow(): boolean {
   return narrow;
 }
 
+/** The scale (at most 1) that fits the A4 paper into the element's width; stays 1 where nothing is laid out (jsdom, hidden pane). */
+function useFitScale(el: RefObject<HTMLElement | null>): number {
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const fit = () => {
+      if (node.clientWidth > 0) setScale(Math.min(1, node.clientWidth / PAGE_W));
+    };
+    fit();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    ro?.observe(node);
+    return () => ro?.disconnect();
+  }, [el]);
+  return scale;
+}
+
 type PhoneId = "resume" | "check" | "changes" | "more";
 
 export function ResultView(p: ResultProps) {
@@ -261,6 +283,8 @@ export function ResultView(p: ResultProps) {
   const narrow = useNarrow();
   const stageRef = useRef<HTMLDivElement>(null);
   const pages = usePages(stageRef);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const scale = useFitScale(previewRef);
   const resume = useMemo(() => toResume(p.shown), [p.shown]);
   const open = unresolvedCount(p.findings, p.decisions);
   const red = p.findings.filter((f) => f.level === "red");
@@ -268,6 +292,7 @@ export function ResultView(p: ResultProps) {
   const notFound = p.findings.filter((f) => f.level === "amber" && f.kind !== "coverage" && f.kind !== "translated");
   // Green only when nothing but the Translated lines (and, cross-language, the name note) is left to look at.
   const allClear = open === 0 && p.findings.every((f) => f.level === "red" || f.kind === "translated" || f.kind === "name" || (p.crossLang && f.kind === "basics"));
+  const amberOpen = p.findings.filter((f) => f.level === "amber" && decisionOpen(p.decisions[f.id])).length;
   const missing = p.findings.filter((f) => f.level === "amber" && f.kind === "coverage");
   const capsule = (id: TabId): { count: ReactNode; tone: "red" | "ok" | "neutral" } =>
     id === "check" ? { count: open > 0 ? open : "✓", tone: open > 0 ? "red" : "neutral" }
@@ -304,7 +329,7 @@ export function ResultView(p: ResultProps) {
   const docId = `${uid}-doc`;
   const panelId = "ftabpanel";
   const reasonId = `${uid}-reason`;
-  const reason = fill(t("res.reason"), open);
+  const reason = fill(t(open === 1 ? "res.reason1" : "res.reason"), open);
   const pageText = pages === 1 ? t("res.page1") : fill(t("res.pages"), pages);
   const phone: PhoneId = showDoc ? "resume" : tab === "notIncluded" || tab === "match" ? "more" : tab;
   const phoneTo = (id: PhoneId) => {
@@ -341,7 +366,7 @@ export function ResultView(p: ResultProps) {
             <button type="button" className="btn btn-secondary" onClick={() => p.onEditResult(resume)}>
               {t("flow.editResult")}
             </button>
-            <ExportMenu resume={resume} lang={p.snapshot.lang} pages={pages} blocked={open > 0} describedBy={reasonId} />
+            <ExportMenu resume={resume} lang={p.snapshot.lang} pages={pages} blocked={open > 0} describedBy={reasonId} reason={reason} />
           </div>
           {open > 0 ? (
             <p className="result-reason" id={reasonId}>
@@ -393,12 +418,14 @@ export function ResultView(p: ResultProps) {
                 {t("flow.overTwo")}
               </p>
             ) : null}
-            <div className="preview fpreview" data-testid="resume-preview" data-template={p.tpl}>
-              <div className="tpl-stage" ref={stageRef}>
-                <TemplateView id={p.tpl} resume={resume} lang={p.snapshot.lang} />
-                {Array.from({ length: pages - 1 }, (_, i) => (
-                  <i key={i} className="page-guide" data-page-guide aria-hidden="true" style={{ top: PAGE_H * (i + 1) + 24 * i }} />
-                ))}
+            <div className="preview fpreview" data-testid="resume-preview" data-template={p.tpl} ref={previewRef}>
+              <div className="paper-fit" style={{ zoom: scale }}>
+                <div className="tpl-stage" ref={stageRef}>
+                  <TemplateView id={p.tpl} resume={resume} lang={p.snapshot.lang} />
+                  {Array.from({ length: pages - 1 }, (_, i) => (
+                    <i key={i} className="page-guide" data-page-guide aria-hidden="true" style={{ top: PAGE_H * (i + 1) + 24 * i }} />
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -415,9 +442,9 @@ export function ResultView(p: ResultProps) {
             ) : null}
             {tab === "check" ? (
               <>
-                <div className="insp-summary" data-testid="inspector-summary" data-tone={open > 0 ? "red" : "neutral"}>
-                  <span aria-hidden="true">{open > 0 ? "✕" : "✓"}</span>
-                  {open > 0 ? fill(t("res.sum.red"), open) : t("res.sum.ok")}
+                <div className="insp-summary" data-testid="inspector-summary" data-tone={open > 0 ? "red" : amberOpen > 0 ? "amber" : "neutral"}>
+                  <span aria-hidden="true">{open > 0 ? "✕" : amberOpen > 0 ? "◐" : "✓"}</span>
+                  {open > 0 ? fill(t("res.sum.red"), open) : amberOpen > 0 ? fill(t(amberOpen === 1 ? "res.sum.amber1" : "res.sum.amber"), amberOpen) : t("res.sum.ok")}
                 </div>
                 {red.map(row)}
                 {allClear ? <p className="fpassed">✓ {t(p.crossLang ? "flow.greenCross" : "flow.green")}</p> : null}
