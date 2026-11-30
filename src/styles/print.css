@@ -33,4 +33,33 @@
     font-size: 14pt;
     color: #000;
   }
+  /* v10.1 result page: the header, inspector, menu and the canvas grey never print; the paper prints as before. */
+  .result-header,
+  .card-head,
+  .export-menu {
+    display: none !important;
+  }
+  .result-grid,
+  .pane,
+  .doc-canvas {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .doc-canvas .tpl-stage {
+    box-shadow: none !important;
+  }
+  [hidden]:has([data-print-root]) {
+    display: block !important;
+  }
+  .inspector {
+    display: none !important;
+  }
+  .shell {
+    min-height: 0 !important;
+  }
 }
