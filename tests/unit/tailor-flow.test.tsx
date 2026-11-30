@@ -119,7 +119,10 @@ for (const lang of LANGS) {
       expect(text).toContain("3f9a");
       expect(text).not.toContain("fakekey");
       expect(text).not.toContain(FAKE_KEY);
-      expect(text).toMatch(lang === "en" ? /connected/i : /已连接/);
+      // resume-sg#101: a key that was never tested is "not tested yet", never "connected"
+      const rowText = norm(screen.getByTestId("key-row").textContent ?? "");
+      expect(rowText).toContain(lang === "en" ? "Not tested yet" : "还没测试");
+      expect(rowText).not.toMatch(lang === "en" ? /connected/i : /已连接/);
       expect(within(main()).getByRole("combobox", { name: c.modelSelect })).toBeTruthy();
       click(within(screen.getByTestId("key-row")).getByRole("button", { name: c.change }));
       expect((within(main()).getByLabelText(c.keyLabel) as HTMLInputElement).value).toBe(FAKE_KEY);

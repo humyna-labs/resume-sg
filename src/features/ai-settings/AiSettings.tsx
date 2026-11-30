@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../app/Dialog.tsx";
 import { AiConsentLine } from "../../app/AiConsentLine.tsx";
 import { AiError, callAnthropic } from "../../ai/anthropic.ts";
+import { useKeyHealth } from "../../ai/keyHealth.ts";
 import { CUSTOM_CHOICE, MODEL_CHOICES } from "../../ai/settings.ts";
 import type { StrKey } from "../../i18n/en.ts";
 import { useT } from "../../i18n/index.ts";
@@ -27,8 +28,20 @@ export function DeleteDialog({ onCancel, onConfirm }: { onCancel: () => void; on
   );
 }
 
+/** One tiny request with the key; the message key of the result. Shared by the full panel and the compact key row. */
+export async function testConnection(key: string, model: string): Promise<StrKey> {
+  try {
+    await callAnthropic({ key, model, system: "Reply with one word.", user: "ping", maxTokens: 1 });
+    return "ai.msg.ok";
+  } catch (e) {
+    const kind = e instanceof AiError ? e.kind : "network";
+    return `ai.msg.${kind}` as StrKey;
+  }
+}
+
 export function AiSettings({ cfg, bare = false, onDeleteAll }: { cfg: AiConfig; bare?: boolean; onDeleteAll?: () => void }) {
   const t = useT();
+  const health = useKeyHealth();
   const { key, remember, choice, custom, isCustom, model, modelOk, onKey, onRemember, setChoice, setCustom } = cfg;
   const [shown, setShown] = useState(false);
   const [helpOpen, setHelpOpen] = useState(() => getKey() === "");
@@ -55,11 +68,7 @@ export function AiSettings({ cfg, bare = false, onDeleteAll }: { cfg: AiConfig; 
     setBusy(true);
     setResult(null);
     try {
-      await callAnthropic({ key, model, system: "Reply with one word.", user: "ping", maxTokens: 1 });
-      setResult("ai.msg.ok");
-    } catch (e) {
-      const kind = e instanceof AiError ? e.kind : "network";
-      setResult(`ai.msg.${kind}` as StrKey);
+      setResult(await testConnection(key, model));
     } finally {
       running.current = false;
       setBusy(false);
@@ -84,13 +93,21 @@ export function AiSettings({ cfg, bare = false, onDeleteAll }: { cfg: AiConfig; 
             data-lpignore="true"
             autoCapitalize="off"
             spellCheck={false}
-            onChange={(e) => onKey(e.target.value)}
+            onChange={(e) => {
+              setResult(null);
+              onKey(e.target.value);
+            }}
           />
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setShown((s) => !s)}>
             {shown ? t("ai.hide") : t("ai.show")}
           </button>
         </div>
         {key !== "" && !key.startsWith("sk-ant-") ? <p className="field-hint">{t("ai.hint")}</p> : null}
+        {health.state === "bad" && health.kind ? (
+          <p className="field-error" data-testid="key-bad">
+            {t(`ai.msg.${health.kind}` as StrKey)}
+          </p>
+        ) : null}
       </div>
 
       <div className="key-help">
@@ -189,7 +206,7 @@ export function AiSettings({ cfg, bare = false, onDeleteAll }: { cfg: AiConfig; 
           {t("ai.test")}
         </button>
         <p className="test-result" role="status">
-          {result ? t(result) : null}
+          {result && !(health.state === "bad" && result === `ai.msg.${health.kind}`) ? t(result) : null}
         </p>
       </div>
       <AiConsentLine />

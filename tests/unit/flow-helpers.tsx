@@ -187,10 +187,14 @@ export function scriptedApi(answers: (() => Response)[]): FakeApi {
 export function withKey(key = FAKE_KEY) {
   setKey(key, false);
 }
+// keyHealth (resume-sg#101) is module memory: reset it with the stores. Looked up with a glob so that suites that
+// do not care stay runnable before the module exists.
+const healthMods = import.meta.glob("../../src/ai/keyHealth.ts", { eager: true }) as Record<string, { resetKeyHealth?: () => void }>;
 export function resetStores() {
   localStorage.clear();
   sessionStorage.clear();
   clearKey();
+  for (const m of Object.values(healthMods)) m.resetKeyHealth?.();
   window.location.hash = "";
 }
 

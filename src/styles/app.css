@@ -883,6 +883,10 @@ mark {
   color: var(--ok);
   font-weight: 600;
 }
+.fwait {
+  color: var(--muted);
+  font-weight: 600;
+}
 .fgo {
   width: 100%;
   margin-top: 0;
