@@ -64,5 +64,7 @@
   --shadow-window: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 30px 60px -20px rgba(0, 0, 0, 0.18);
 
   /* motion: opacity and transform only */
+  --numeral: #c7c7cc;
+  --col-us: #fafcff;
   --transition: 0.2s ease;
 }

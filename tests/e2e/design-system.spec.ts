@@ -288,7 +288,8 @@ test.describe("info pages use the alternate header block with an h2-sized title"
   for (const lang of LANGS) {
     test.describe(lang, () => {
       test.use({ locale: LOCALE[lang] });
-      for (const p of INFO) {
+      // resume-sg#102: How it works left the grey head block (its h1 is 56 px, see how-it-works-v12.spec.ts)
+      for (const p of INFO.filter((x) => x.name !== "how-it-works")) {
         test(`${p.hash} at 1440 and 390`, async ({ page }) => {
           for (const [vp, size] of [[DESKTOP, "44px"], [PHONE, "30px"]] as const) {
             await page.setViewportSize(vp);
@@ -479,7 +480,7 @@ test.describe("screenshots of Home and the info pages (criterion 10)", () => {
           await page.setViewportSize(PHONE);
           await page.goto(`/${p.hash}`);
           const h1 = page.getByRole("heading", { level: 1 });
-          expect(await h1.evaluate((e) => getComputedStyle(e).fontSize)).toBe("30px");
+          if (p.name !== "how-it-works") expect(await h1.evaluate((e) => getComputedStyle(e).fontSize)).toBe("30px");
           await page.screenshot({ path: `test-results/design-${p.name}-mobile-${lang}.png`, fullPage: true });
         });
       }

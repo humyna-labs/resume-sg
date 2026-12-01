@@ -411,73 +411,6 @@ mark {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.how-steps {
-  display: grid;
-  gap: 14px;
-  counter-reset: how;
-}
-.how-steps li {
-  counter-increment: how;
-  display: grid;
-  grid-template-columns: 32px 1fr;
-  column-gap: 14px;
-  align-items: start;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 20px 24px;
-  background: var(--bg);
-  overflow-wrap: anywhere;
-}
-.how-steps li::before {
-  content: counter(how);
-  grid-row: 1 / span 2;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--text);
-  color: #fff;
-  font-weight: 700;
-  font-size: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.how-steps strong {
-  font-size: 17px;
-}
-.how-steps span {
-  color: var(--text-2);
-  font-size: 15px;
-}
-.how-diagram {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-.how-diagram .node {
-  border: 1px solid var(--line);
-  background: var(--accent-weak);
-  color: var(--accent);
-  font-weight: 600;
-  border-radius: var(--r-md);
-  padding: 10px 16px;
-}
-.how-diagram .link-sign {
-  font-weight: 700;
-  color: var(--muted);
-}
-.how-diagram .none {
-  flex-basis: 100%;
-  text-align: center;
-  color: var(--muted);
-}
-.how-lists {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
 .address {
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -530,9 +463,6 @@ mark {
   }
   .page-body {
     padding: 28px 0 var(--section-y-phone);
-  }
-  .how-lists {
-    grid-template-columns: 1fr;
   }
   .footer .wrap {
     flex-direction: column;
@@ -1297,19 +1227,6 @@ mark {
   color: var(--text-2);
   font-size: 14px;
 }
-.how-illustration {
-  display: none;
-  width: 100%;
-  max-width: 1100px;
-  height: auto;
-  margin: 0 auto;
-}
-@media (min-width: 760px) {
-  .how-illustration {
-    display: block;
-  }
-}
-
 /* five-step wizard (brief v6 section 1) */
 .wz-sr {
   position: absolute;
@@ -2722,5 +2639,308 @@ a.card {
   }
   .hm-closing h2 {
     font-size: var(--fs-band-phone);
+  }
+}
+
+/* How it works (brief v12 section 1) */
+.how-head {
+  text-align: center;
+  padding: 72px 0 40px;
+}
+.how-head h1 {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0;
+}
+.how-head .sub {
+  margin: 16px auto 0;
+  font-size: 21px;
+  color: var(--muted);
+}
+.how-steps {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.how-steps li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  column-gap: 16px;
+  align-items: start;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+.how-steps li:first-child {
+  border-top: 0;
+}
+.how-steps .num {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--numeral);
+}
+.how-steps h3 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+}
+.how-steps p {
+  margin: 6px 0 0;
+  font-size: 17px;
+  color: var(--text-2);
+}
+.how-tag {
+  margin-left: 10px;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.how-hint {
+  max-width: 820px;
+  margin: 8px auto 0;
+  padding: 14px 20px;
+  border-radius: var(--r-md);
+  background: var(--alt);
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.how-hint a,
+.how-close a.link {
+  color: var(--accent);
+  font-weight: 600;
+}
+.how-block {
+  padding: var(--section-y) 0;
+}
+.how-block.alt {
+  background: var(--alt);
+}
+.how-block h2 {
+  text-align: center;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 24px;
+}
+.how-flow {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 16px;
+}
+.how-flow .node {
+  background: var(--bg);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  padding: 20px 28px;
+  text-align: center;
+  min-width: 240px;
+}
+.how-flow .node strong {
+  display: block;
+  font-size: 19px;
+}
+.how-flow .node span {
+  color: var(--muted);
+  font-size: 15px;
+}
+.how-flow .link-sign {
+  align-self: center;
+  font-size: 28px;
+  color: var(--muted);
+}
+.how-none {
+  text-align: center;
+  color: var(--text-2);
+  margin: 20px 0 0;
+}
+.how-facts,
+.how-roles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: var(--wrap);
+  margin: 28px auto 0;
+}
+.how-fact,
+.how-role {
+  background: var(--bg);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  padding: 20px 22px;
+}
+.how-block.alt .how-fact {
+  box-shadow: none;
+}
+.how-fact strong,
+.how-role h3 {
+  display: block;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.how-fact p,
+.how-role p {
+  margin: 6px 0 0;
+  color: var(--text-2);
+  font-size: 15px;
+}
+.how-roles {
+  margin-top: 0;
+}
+.how-role {
+  background: var(--alt);
+  box-shadow: none;
+}
+.how-role .small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.how-role h3 {
+  font-size: 21px;
+  margin: 4px 0 0;
+}
+.how-cmp-lead {
+  text-align: center;
+  color: var(--muted);
+  margin: -12px 0 24px;
+}
+.how-cmp {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  border-collapse: collapse;
+  background: var(--bg);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.how-cmp th,
+.how-cmp td {
+  text-align: left;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+  font-size: 15px;
+}
+.how-cmp thead th {
+  border-top: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+.how-cmp tbody th {
+  font-weight: 600;
+  width: 18%;
+}
+.how-cmp .us {
+  background: var(--col-us);
+}
+.how-cmp .us .tick {
+  color: var(--ok);
+  font-weight: 700;
+  margin-right: 6px;
+}
+.how-close h2 {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.how-foot {
+  max-width: 900px;
+  margin: 20px auto 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.how-close {
+  text-align: center;
+  padding: var(--section-y) 0;
+}
+.how-close .row {
+  margin-top: 20px;
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .how-head {
+    padding: 48px 0 28px;
+  }
+  .how-head h1 {
+    font-size: 36px;
+  }
+  .how-head .sub {
+    font-size: 17px;
+  }
+  .how-steps li {
+    grid-template-columns: 40px 1fr;
+    column-gap: 12px;
+  }
+  .how-steps .num {
+    font-size: 28px;
+  }
+  .how-block,
+  .how-close {
+    padding: var(--section-y-phone) 0;
+  }
+  .how-block h2 {
+    font-size: 26px;
+  }
+  .how-flow {
+    flex-direction: column;
+  }
+  .how-flow .node {
+    min-width: 0;
+  }
+  .how-flow .link-sign {
+    transform: rotate(90deg);
+  }
+  .how-facts,
+  .how-roles {
+    grid-template-columns: 1fr;
+  }
+  .how-cmp,
+  .how-cmp tbody,
+  .how-cmp tr,
+  .how-cmp th,
+  .how-cmp td {
+    display: block;
+    width: auto;
+  }
+  .how-cmp thead {
+    display: none;
+  }
+  .how-cmp tr {
+    padding: 14px 18px;
+    border-top: 1px solid var(--line);
+  }
+  .how-cmp th,
+  .how-cmp td {
+    padding: 2px 0;
+    border-top: 0;
+  }
+  .how-cmp tbody th {
+    width: auto;
+    font-size: 17px;
+  }
+  .how-cmp .us {
+    background: transparent;
+  }
+  .how-cmp td::before {
+    content: attr(data-label);
+    color: var(--muted);
   }
 }

@@ -40,13 +40,13 @@ const T = {
     s1l: "不注册，不收费，AI 也不替你编造经历。",
     f: [
       ["完全免费", "没有付费功能，也没有广告。AI 用你自己的 Anthropic key，用多少付多少，直接付给 Anthropic。"],
-      ["数据留在你的浏览器", "我们没有服务器。简历只在你点 AI 生成时发给 Anthropic；名称表里的名字会先换成代号。"],
+      ["数据留在你的浏览器", "我们没有后台服务器。简历只在你点 AI 生成时发给 Anthropic；名称表里的名字会先换成代号。"],
       ["每一句都有出处", "AI 只改写、调整顺序和翻译。代码逐条核对日期、数字和出处，对不上的标红，处理完才能导出。"],
     ],
     s2: "三步完成",
     s2l: "每个岗位一份简历，几分钟就够。",
     st: [
-      ["放入原简历", "粘贴原简历，或者逐项填写。"],
+      ["放入原简历", "粘贴原简历全文，中文或英文都可以。"],
       ["贴上职位描述", "选中文或英文，再选定制方式：均衡、突出成果或转行。"],
       ["核对后导出", "看改动和标红项，选模板，导出 PDF 或 Markdown。"],
     ],
@@ -86,13 +86,13 @@ const T = {
     s1l: "No sign-up, no fee, and the AI doesn't invent your experience.",
     f: [
       ["Free", "No paid features and no ads. The AI runs on your own Anthropic key; you pay Anthropic only for what you use."],
-      ["Your data stays in your browser", "We have no server. Your resume goes to Anthropic only when you click an AI action, and names in your name table are replaced first."],
+      ["Your data stays in your browser", "We have no backend. Your resume goes to Anthropic only when you click an AI action, and names in your name table are replaced first."],
       ["Every line has a source", "The AI only rewrites, reorders and translates. Code checks dates, numbers and sources line by line; anything that doesn't match turns red and blocks export."],
     ],
     s2: "Three steps",
     s2l: "One resume per job, in minutes.",
     st: [
-      ["Add your resume", "Paste it, or fill it in."],
+      ["Add your resume", "Paste your full resume, in Chinese or English."],
       ["Paste the job description", "Pick Chinese or English and a mode: Balanced, Results first or Career change."],
       ["Check and export", "Review the changes and red items, pick a template, export PDF or Markdown."],
     ],
